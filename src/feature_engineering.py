@@ -181,10 +181,12 @@ SELECT *,
     COUNT(*)    OVER wjt AS jockey_trainer_combo_n
 FROM horse_feat
 WINDOW
-    wj AS (PARTITION BY jockey ORDER BY race_date, race_id ROWS BETWEEN 200 PRECEDING AND 1 PRECEDING),
-    wt AS (PARTITION BY trainer ORDER BY race_date, race_id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING),
-    wk AS (PARTITION BY track_code, surface, dist_bucket, waku ORDER BY race_date, race_id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING),
-    wjt AS (PARTITION BY jockey, trainer ORDER BY race_date, race_id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)
+    -- 11/29: 「前の行まで」だと同じレースの同じ枠(2頭目)・同じ厩舎の2頭目が、同じレースの結果を見てしまっていた(リーク)。
+    -- 本番の予想は前日に作るので、同じ日の結果も使わない(前日まで)に統一する
+    wj AS (PARTITION BY jockey ORDER BY race_date RANGE BETWEEN INTERVAL 365 DAY PRECEDING AND INTERVAL 1 DAY PRECEDING),
+    wt AS (PARTITION BY trainer ORDER BY race_date RANGE BETWEEN UNBOUNDED PRECEDING AND INTERVAL 1 DAY PRECEDING),
+    wk AS (PARTITION BY track_code, surface, dist_bucket, waku ORDER BY race_date RANGE BETWEEN UNBOUNDED PRECEDING AND INTERVAL 1 DAY PRECEDING),
+    wjt AS (PARTITION BY jockey, trainer ORDER BY race_date RANGE BETWEEN UNBOUNDED PRECEDING AND INTERVAL 1 DAY PRECEDING)
 """)
 
 print("[6/6] Parquet書き出し...")
