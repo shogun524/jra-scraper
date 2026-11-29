@@ -1,0 +1,22 @@
+name: 診断 調教ページ
+on:
+  workflow_dispatch:
+    inputs:
+      races:
+        required: true
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests beautifulsoup4
+      - run: python tools/oikiri_probe.py ${{ github.event.inputs.races }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload diagnostics /tmp/oikiri_probe.json --clobber
