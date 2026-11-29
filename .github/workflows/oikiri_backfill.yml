@@ -1,0 +1,49 @@
+name: 調教評価の取得(過去分)
+on:
+  workflow_dispatch:
+    inputs:
+      test_race:
+        description: "1レースだけ試す(空なら全部)"
+        required: false
+        default: ""
+      since:
+        default: "2023"
+permissions:
+  contents: write
+concurrency:
+  group: oikiri
+jobs:
+  test:
+    if: ${{ github.event.inputs.test_race != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests beautifulsoup4
+      - run: python src/oikiri.py test --race ${{ github.event.inputs.test_race }}
+  fetch:
+    if: ${{ github.event.inputs.test_race == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests beautifulsoup4 pandas
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view oikiri >/dev/null 2>&1 || gh release create oikiri --prerelease --title "調教評価(netkeiba)" --notes "src/oikiri.py の出力"
+          gh release download data-v1 --pattern race_result_merged.csv --dir data --clobber
+          python -c "import pandas as pd; r=pd.read_csv('data/race_result_merged.csv', usecols=['レースID'], dtype=str)['レースID'].str[:12].drop_duplicates(); r=r[r.str[:4]>='${{ github.event.inputs.since }}']; open('races.txt','w').write('\n'.join(sorted(r)))"
+          wc -l races.txt
+          gh release download oikiri --pattern "oikiri_${{ matrix.part }}.csv" --dir . --clobber || true
+          python src/oikiri.py --races races.txt --part ${{ matrix.part }} --parts 4 --out oikiri_${{ matrix.part }}.csv --max-minutes 320 || true
+          gh release upload oikiri oikiri_${{ matrix.part }}.csv --clobber
