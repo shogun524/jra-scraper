@@ -1,14 +1,15 @@
-name: JRA 開催日の常駐更新（5分おきにオッズ・急落・予想ページを更新）
+name: JRA 常駐（予想・オッズ・結果をこの中から起こす）
 
-# GitHub の定期実行(cron)は混雑時に大きく間引かれる(10分おき指定でも1日2回しか動かない日があった)。
-# 開催日は1つのジョブを動かし続け、5分おきに odds_update.yml を手動実行で呼ぶ(手動実行は間引かれない)。
-# 開催日でなければ(公開中の予想が今日の分でなければ)すぐ終わる。16:45(JST)で終わり、途中で時間切れなら自分を呼び直す。
+# GitHub の定期実行(cron)は混雑時に大きく間引かれ、12/1〜12/4 は一度も動かなかった。
+# 12/4: このジョブが1日中動き続け(5時間40分ごとに自分を起こし直すリレー)、時刻になったら
+#   予想(weekly_predict)・オッズ(odds_update)・結果(results_update) を自分で起こす。cron は保険。
+#   土日月: 7:00/9:30/11:00/12:30/14:00/15:30 に予想、8:30〜16:45 は5分おきにオッズ、17:23/20:23 に結果
+#   金土日の夜: 18:41 と 21:41 に翌日の予想(前日オッズ用)、17:00〜23:55 は10分おきにオッズ(翌日の予想があるとき)
+#   開催のない日に起こしても、各ワークフローは開催なしで正常に終わる。
 on:
   schedule:
-    - cron: "23 23 * * 5,6,0"   # JST 土・日・月 08:23
-    - cron: "47 0 * * 6,0,1"    # JST 09:47(予備)
-    - cron: "31 2 * * 6,0,1"    # JST 11:31(予備)
-    - cron: "53 9 * * 5,6,0"    # JST 金土日 18:53(日曜は翌日が祝日の開催のとき) → 翌日のレースの前日オッズを夜のあいだ10分おきに
+    - cron: "23 23 * * 5,6,0"   # 保険
+    - cron: "53 9 * * 4,5,6,0"  # 保険
   workflow_dispatch: {}
 
 permissions:
@@ -27,32 +28,48 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: 今日が開催日か / 夜なら明日の前日オッズか
-        id: day
+      - name: 時刻になったら各ワークフローを起こす
         run: |
-          today=$(TZ=Asia/Tokyo date +%F); tomorrow=$(TZ=Asia/Tokyo date -d '+1 day' +%F); hh=$(TZ=Asia/Tokyo date +%H)
-          git fetch -q --depth=1 origin gh-pages && git show FETCH_HEAD:predictions.csv > /tmp/pred.csv || true
-          if [ "$hh" -ge 17 ] && grep -q "$tomorrow" /tmp/pred.csv; then
-            echo "race=true" >> "$GITHUB_OUTPUT"; echo "mode=eve" >> "$GITHUB_OUTPUT"
-          elif grep -q "$today" /tmp/pred.csv; then
-            echo "race=true" >> "$GITHUB_OUTPUT"; echo "mode=day" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::今日($today)・明日の予想が無いので終わります"; echo "race=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: オッズ更新を呼び続ける(開催日は5分おき・前日の夜は10分おき)
-        if: steps.day.outputs.race == 'true'
-        run: |
-          start=$(date +%s); mode="${{ steps.day.outputs.mode }}"
-          if [ "$mode" = "eve" ]; then every=600; end=2355; from=0000; else every=300; end=1645; from=0830; fi
-          while :; do
-            now=$(date +%s); hm=$(TZ=Asia/Tokyo date +%H%M)
-            if [ $((now - start)) -ge $((340 * 60)) ] || [ "$hm" -ge "$end" ]; then break; fi
-            if [ "$mode" = "eve" ] && [ "$hm" -lt 1700 ]; then break; fi
-            if [ "$hm" -ge "$from" ]; then gh workflow run odds_update.yml --ref "${GITHUB_REF_NAME}" || echo "::warning::呼び出しに失敗"; fi
-            sleep $((every - ($(date +%s) - now) % every))
+          start=$(date +%s)
+          # そのワークフローが「今日のその時刻以降」に起動済みか
+          ran_since() {   # $1=workflow $2=HHMM(JST, 今日)
+            local since; since=$(TZ=Asia/Tokyo date -d "today ${2:0:2}:${2:2:2}" +%s)
+            local n; n=$(gh run list --workflow "$1" --limit 20 --json createdAt --jq "[.[]|select((.createdAt|fromdateiso8601) >= $since)]|length" 2>/dev/null || echo 1)
+            [ "$n" != "0" ]
+          }
+          slot() {   # $1=workflow $2=HHMM $3=window(分) $4..=gh workflow run の追加引数
+            local wf=$1 at=$2 win=$3; shift 3
+            local hm; hm=$(TZ=Asia/Tokyo date +%H%M)
+            local endm=$(( 10#${at:0:2} * 60 + 10#${at:2:2} + win )); local nowm=$(( 10#${hm:0:2} * 60 + 10#${hm:2:2} ))
+            local atm=$(( 10#${at:0:2} * 60 + 10#${at:2:2} ))
+            if [ $nowm -ge $atm ] && [ $nowm -lt $endm ] && ! ran_since "$wf" "$at"; then
+              gh workflow run "$wf" --ref "${GITHUB_REF_NAME}" "$@" && echo "$(TZ=Asia/Tokyo date +%H:%M) $wf を起動 ($at) $*"
+            fi
+          }
+          last_odds=0
+          while [ $(( $(date +%s) - start )) -lt 20400 ]; do
+            dow=$(TZ=Asia/Tokyo date +%u)          # 1=月 … 6=土 7=日
+            hm=$(TZ=Asia/Tokyo date +%H%M); now=$(date +%s)
+            race_day=0; [ "$dow" = "6" ] || [ "$dow" = "7" ] || [ "$dow" = "1" ] && race_day=1
+            eve=0; [ "$dow" = "5" ] || [ "$dow" = "6" ] || [ "$dow" = "7" ] && eve=1
+            if [ $race_day = 1 ]; then
+              for t in 0700 0930 1100 1230 1400 1530; do slot weekly_predict.yml $t 60; done
+              for t in 1723 2023; do slot results_update.yml $t 90; done
+              if [ "$hm" -ge 0830 ] && [ "$hm" -lt 1645 ] && [ $((now - last_odds)) -ge 290 ]; then
+                gh workflow run odds_update.yml --ref "${GITHUB_REF_NAME}" && last_odds=$now
+              fi
+            fi
+            if [ $eve = 1 ]; then
+              for t in 1841 2141; do slot weekly_predict.yml $t 60 -f date=tomorrow; done
+              if [ "$hm" -ge 1900 ] && [ "$hm" -lt 2355 ] && [ $((now - last_odds)) -ge 590 ]; then
+                tomorrow=$(TZ=Asia/Tokyo date -d '+1 day' +%F)
+                if git fetch -q --depth=1 origin gh-pages 2>/dev/null && git show FETCH_HEAD:predictions.csv 2>/dev/null | grep -q "$tomorrow"; then
+                  gh workflow run odds_update.yml --ref "${GITHUB_REF_NAME}" && last_odds=$now
+                fi
+              fi
+            fi
+            sleep 60
           done
-      - name: 16:30(JST)より前なら続きを呼ぶ
-        if: always() && steps.day.outputs.race == 'true' && steps.day.outputs.mode == 'day'
-        run: |
-          hm=$(TZ=Asia/Tokyo date +%H%M)
-          if [ "$hm" -lt 1630 ]; then gh workflow run keeper.yml --ref "${GITHUB_REF_NAME}"; fi
+      - name: 自分を起こし直す(リレー)
+        if: always()
+        run: gh workflow run keeper.yml --ref "${GITHUB_REF_NAME}" && echo "次の回を起動しました"
