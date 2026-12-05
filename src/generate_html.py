@@ -330,6 +330,63 @@ def jiku_badge(r):
     return ""
 
 
+# 12/5: おすすめの買い目(券種を選べる)。込%(オッズ込みの1着率)からハービルで目ごとの当たる率を出し、しきい値以上の目を全部。
+#   ワイド20%以上・馬連8%以上・3連複5%以上・3連単2%以上(2024〜2026年: 回収 82〜85%・79〜85%・84〜87%・77〜82%)
+#   最初に選ぶ券種はレースの条件で: 1位の込%30%以上→3連複 / 10頭以下・1400m以下・1位の込%20〜30%→馬連 / それ以外(混戦)→ワイド
+OSU = {"ワイド": (0.20, "的中61〜64%・回収82〜85%"), "馬連": (0.08, "的中35〜37%・回収79〜85%"),
+       "3連複": (0.05, "的中25〜27%・回収84〜87%"), "3連単": (0.02, "的中13〜14%・回収77〜82%")}
+
+
+def osu_tickets(g):
+    import itertools as _it
+    col = "mm_win" if ("mm_win" in g.columns and g["mm_win"].notna().all()) else "pred_win_norm"
+    p = {int(u): float(v) for u, v in zip(g["umaban"], g[col]) if pd.notnull(v)}
+    z = sum(p.values()) or 1
+    p = {k: v / z for k, v in p.items()}
+    tri, fuku, uren, wide = {}, {}, {}, {}
+    for a, b, c in _it.permutations(p, 3):
+        if p[a] >= 0.999 or p[a] + p[b] >= 0.999:
+            continue
+        v = p[a] * p[b] / (1 - p[a]) * p[c] / (1 - p[a] - p[b])
+        tri[(a, b, c)] = v
+        f = tuple(sorted((a, b, c))); fuku[f] = fuku.get(f, 0) + v
+        u = tuple(sorted((a, b))); uren[u] = uren.get(u, 0) + v
+        for pr in ((a, b), (a, c), (b, c)):
+            pr = tuple(sorted(pr)); wide[pr] = wide.get(pr, 0) + v
+    out = {}
+    for bt, pr in (("ワイド", wide), ("馬連", uren), ("3連複", fuku), ("3連単", tri)):
+        th = OSU[bt][0]
+        out[bt] = sorted([(k, v) for k, v in pr.items() if v >= th], key=lambda x: -x[1])
+    p1 = max(p.values()) if p else 0
+    n = len(p)
+    dist = pd.to_numeric(g["distance"].iloc[0], errors="coerce") if "distance" in g.columns else np.nan
+    if p1 >= 0.30:
+        dflt = "3連複"
+    elif n <= 10 or (pd.notnull(dist) and dist <= 1400) or p1 >= 0.20:
+        dflt = "馬連"
+    else:
+        dflt = "ワイド"
+    return out, dflt, col == "mm_win"
+
+
+def osu_html(g):
+    try:
+        tk, dflt, ok = osu_tickets(g)
+    except Exception as e:  # noqa: BLE001
+        return f"<!-- osu: {e} -->"
+    sep = {"3連単": "→"}
+    btns = "".join(f'<button type="button" class="osu-b{" on" if bt == dflt else ""}" data-bt="{bt}">{bt}{"<i>推</i>" if bt == dflt else ""}</button>' for bt in OSU)
+    lists = ""
+    for bt, items in tk.items():
+        body = "".join(f'<span class="osu-t"><b>{sep.get(bt, "-").join(map(str, k))}</b><small>{v * 100:.1f}%</small></span>' for k, v in items) \
+            or '<span class="osu-none">当たる率がしきい値以上の目がありません(見送り)</span>'
+        lists += (f'<div class="osu-l" data-bt="{bt}"{"" if bt == dflt else " hidden"}>{body}'
+                  f'<div class="osu-n">{len(items)}点・目ごとの当たる率{OSU[bt][0] * 100:.0f}%以上を全部。過去(2024〜26年) {OSU[bt][1]}</div></div>')
+    note = "" if ok else '<div class="osu-n">オッズがまだないのでAIの1着率で計算しています</div>'
+    return (f'<div class="osu" data-def="{dflt}"><div class="osu-h"><b>おすすめの買い目</b><span class="osu-bs">{btns}</span></div>'
+            f'{lists}{note}</div>')
+
+
 def race_card(race_id, g):
     g = g.sort_values("pred_win_rank")
     first = g.iloc[0]
@@ -463,6 +520,7 @@ def race_card(race_id, g):
         </div>
       </header>
       {aibet_html}
+      {osu_html(g)}
       <div class="table-scroll">
       <table class="ht"><colgroup><col style="width:26px"><col style="width:50px"><col><col style="width:58px"><col style="width:50px"><col style="width:54px"></colgroup>
         <thead>
@@ -656,6 +714,15 @@ html = f"""<!DOCTYPE html>
     padding: 0 20px; scrollbar-width: none;
   }}
   nav.tabs::-webkit-scrollbar {{ display: none; }}
+  .osu {{ margin: 6px 12px 8px; padding: 8px 10px; background: #F6F3EA; border: 1px solid #E2DCCB; border-radius: 8px; }}
+  .osu-h {{ display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; font-size: .85rem; }}
+  .osu-bs {{ display: flex; gap: 4px; flex-wrap: wrap; }}
+  .osu-b {{ border: 1px solid #C9C2B2; background: #fff; border-radius: 14px; padding: 2px 10px; font-size: .78rem; cursor: pointer; }}
+  .osu-b.on {{ background: #1F4D3A; border-color: #1F4D3A; color: #fff; }}
+  .osu-b i {{ font-style: normal; font-size: .62rem; margin-left: 3px; background: #C9A227; color: #fff; border-radius: 3px; padding: 0 3px; }}
+  .osu-l {{ display: flex; flex-wrap: wrap; gap: 4px 10px; }} .osu-l[hidden] {{ display: none; }}
+  .osu-t {{ display: inline-flex; align-items: baseline; gap: 3px; font-size: .9rem; }} .osu-t small {{ font-size: .7rem; color: #8A7F6E; }}
+  .osu-n {{ width: 100%; font-size: .7rem; color: #8A7F6E; margin-top: 4px; }} .osu-none {{ font-size: .8rem; color: #8A7F6E; }}
   .soon {{ display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 4px; }}
   .soon-l {{ font-size: .75rem; font-weight: 700; color: var(--ink-soft); }}
   .soon-b {{ border: 1px solid #c9c2b2; background: #fff; border-radius: 16px; padding: 4px 10px; font-size: .8rem; cursor: pointer; }}
@@ -928,6 +995,22 @@ html = f"""<!DOCTYPE html>
     }}; }});
   }}
   draw(); setInterval(draw, 1000);
+}})();
+// 12/5: おすすめの買い目の券種切り替え。選んだ券種は全レースに適用して覚えておく(「推」に戻すとレースごとのおすすめ)
+(function(){{
+  var K = 'jra-osu-bt', pick = null; try {{ pick = localStorage.getItem(K); }} catch (e) {{}}
+  function show(box, bt){{
+    box.querySelectorAll('.osu-b').forEach(function(b){{ b.classList.toggle('on', b.dataset.bt === bt); }});
+    box.querySelectorAll('.osu-l').forEach(function(l){{ l.hidden = l.dataset.bt !== bt; }});
+  }}
+  function all(){{ document.querySelectorAll('.osu').forEach(function(box){{ show(box, pick || box.dataset.def); }}); }}
+  document.querySelectorAll('.osu-b').forEach(function(b){{ b.addEventListener('click', function(){{
+    var box = b.closest('.osu');
+    pick = (b.dataset.bt === box.dataset.def) ? null : b.dataset.bt;
+    try {{ if (pick) localStorage.setItem(K, pick); else localStorage.removeItem(K); }} catch (e) {{}}
+    all();
+  }}); }});
+  all();
 }})();
 document.querySelectorAll('.tab-btn').forEach(btn => {{
   btn.addEventListener('click', () => {{
