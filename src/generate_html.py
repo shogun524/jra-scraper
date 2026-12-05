@@ -388,7 +388,15 @@ def osu_html(g):
 
 
 def race_card(race_id, g):
-    g = g.sort_values("pred_win_rank")
+    # 12/5: 1着率は1つに(オッズがあれば込%=オッズ込みの1着率、無ければAIの1着率)。印もこの順
+    g = g.copy()
+    _use_mm = "mm_win" in g.columns and g["mm_win"].notna().all()
+    g["_w"] = g["mm_win"] if _use_mm else g["pred_win_norm"]
+    g["_w"] = g["_w"] / (g["_w"].sum() or 1)
+    g["_t3"] = g["mm_top3"] if (_use_mm and "mm_top3" in g.columns and g["mm_top3"].notna().all()) else g["pred_top3_norm"]
+    g = g.sort_values("_w", ascending=False)
+    g["_rk"] = range(1, len(g) + 1)
+    g["_mk"] = g["_rk"].map({1: "◎", 2: "○", 3: "▲", 4: "△", 5: "△"}).fillna("")
     first = g.iloc[0]
     aibet_html = ai_bet_box(ai_bet_status(g))   # レースごとのEV一覧は出さない(各馬の「妙味・期待値」で見る)
     race_name = first.get("race_name")
@@ -422,7 +430,7 @@ def race_card(race_id, g):
         weight_html = (f'{int(hw)}<small>({int(wdiff):+d})</small>' if pd.notnull(hw) and pd.notnull(wdiff)
                        else (f"{int(hw)}" if pd.notnull(hw) else "-"))
         umaban = int(r["umaban"]) if pd.notnull(r.get("umaban")) else "-"
-        rank_cls = "top-pick" if r["pred_win_rank"] == 1 else ""
+        rank_cls = "top-pick" if r["_rk"] == 1 else ""
         _b = BIAS.get(str(race_id)) or {}
         _fav = _bias_favored(r.get("umaban"), len(g), _b.get("side"))
         if _fav is True:
@@ -460,7 +468,7 @@ def race_card(race_id, g):
         ai_html = f'<span class="ai">{int(ai)}</span>' if pd.notnull(ai) else "-"
 
         # 印(◎○▲△)
-        mk = r.get("mark")
+        mk = r.get("_mk")
         mk = mk if isinstance(mk, str) else ""
         mk_html = f'<span class="mark">{mk}</span>' if mk else ""
 
@@ -491,9 +499,8 @@ def race_card(race_id, g):
 
         if int(r["umaban"]) in _skip:
             vt_html = f'<span class="vt vt-skip">{"🔒" if _locked else ""}買わなくていい</span>'
-        mk_cell = mk_html or f'<span class="rk">{int(r["pred_win_rank"])}</span>'
-        if pd.notnull(r.get("rule_rank")) and int(r["rule_rank"]) == 1:
-            mk_cell += '<br><small class="oldmk">旧◎</small>'
+        mk_cell = mk_html or f'<span class="rk">{int(r["_rk"])}</span>'
+        # 12/5: 「旧◎」は出さない(1着率を1つにまとめたため)
         _t = _tags.get(int(r["umaban"]))
         if _t:
             mk_cell += f'<br><span class="htag {_t[1]}">{_t[0]}</span>'
@@ -504,7 +511,7 @@ def race_card(race_id, g):
           <td class="c ubc">{waku_badge(r.get('waku'))}<b class="ubn">{umaban}</b></td>
           <td class="horse">{r['horse']}{jiku_badge(r)}<br><small class="sub">{sub}</small>{blood}</td>
           <td class="r od">{odds}</td>
-          <td class="r pct"><b>{r['pred_win_norm']*100:.1f}</b><small>%</small><br><small class="sub">3着内{r['pred_top3_norm']*100:.0f}%</small>{mm_html(r)}</td>
+          <td class="r pct"><b>{r['_w']*100:.1f}</b><small>%</small><br><small class="sub">3着内{r['_t3']*100:.0f}%</small></td>
           <td class="c">{vt_html if vt_html != "-" else ""}<br><small class="evs">{ev_badge}</small></td>
         </tr>"""
 
@@ -524,7 +531,7 @@ def race_card(race_id, g):
       <div class="table-scroll">
       <table class="ht"><colgroup><col style="width:26px"><col style="width:50px"><col><col style="width:58px"><col style="width:50px"><col style="width:54px"></colgroup>
         <thead>
-          <tr><th>印</th><th>馬番</th><th>馬名</th><th>単勝</th><th>AI<br><small>込</small></th><th>妙味</th></tr>
+          <tr><th>印</th><th>馬番</th><th>馬名</th><th>単勝</th><th>1着率</th><th>妙味</th></tr>
         </thead>
         <tbody>{rows}</tbody>
       </table>
@@ -596,7 +603,7 @@ if "race_class" in df.columns:
 
 # サイトの見方(よく迷うところだけ)
 guide = """<details class="guide" open><summary>このサイトの見方</summary><ul>
-  <li><b>◎・AI評価%</b> … 新AIが馬の力だけで見た1着率(今のオッズは使わない)。◎が人気薄のときは強気すぎる傾向。</li>
+  <li><b>◎・1着率</b> … オッズが出ていれば「オッズ込みの1着率」(単勝オッズ+市場が織り込み切れていない近走・騎手など)、出る前はAIの1着率。印(◎○▲△)はこの順。</li>
   <li><b>込%</b> … 実際に勝ちそうな確率(オッズ込み)。<b>一番当たる数字</b>。妙味・期待値・EVボードもこれで計算。</li>
   <li><b>妙味</b> … 込%がオッズの見込みより高い馬=妙味あり(1.15倍以上)、低い馬=過剰人気。</li>
   <li><b>狙い目！・普通・注意・危険！</b> … ◎と旧◎に付く一言。<span class="htag tg-go">狙い目！</span>=旧◎が◎と違う人気薄(過去はオッズの見込みより2〜3割多く勝つ)、<span class="htag tg-ok">普通</span>=1〜3番人気(オッズどおり。普通に買ってよい)、<span class="htag tg-warn">注意</span>=◎が4〜5番人気、<span class="htag tg-ng">危険！</span>=◎と旧◎が同じ人気薄(見込みの6割しか勝たない)。そのレースでは<span class="htag tg-push">推し</span>(込%1位。過去は複勝圏61%・複勝回収率90%)を代わりに。</li>
@@ -949,8 +956,8 @@ html = f"""<!DOCTYPE html>
 <main>{zenjitsu_note}{fold(guide + aibet_summary + hit_summary + ev_summary)}{tab_panels}</main>
 <footer><details><summary><strong>各項目の見方</strong></summary>
   <p>
-    <b>1着率 / 3連対率</b>: AI(オッズを使わない予想)の推定確率。レース内で合計が100% / 300%になるよう調整。<br>
-    <b>込◯%(オッズ込みの1着率)</b>: 単勝オッズから見た勝つ確率に、市場が織り込み切れていない要素(近走・前走の人気と着順・距離適性・騎手など)を足した確率。
+    <b>1着率 / 3着内</b>: オッズが出ていればオッズ込みの確率、出る前はAI(オッズを使わない予想)の確率。<br>
+    <b>オッズ込みの1着率</b>: 単勝オッズから見た勝つ確率に、市場が織り込み切れていない要素(近走・前走の人気と着順・距離適性・騎手など)を足した確率。
     ◎はAIの評価のまま選び、実際に勝ちそうな確率はこちらで確かめる(2023年〜の検証で、市場・AIより確率の当たりが良い)。赤字はオッズの見込みより1.15倍以上高い馬。<br>
     <b>1位との差</b>: 1着率1位の馬との差(pt)。差が小さいレースほど混戦。<br>
     <b>安定度</b>: 3連対率÷1着率。数値が大きいほど「勝ち切れないが崩れにくい」(複勝・ワイド向き)、
