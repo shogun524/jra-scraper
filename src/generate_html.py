@@ -478,6 +478,7 @@ def race_card(race_id, g):
 tracks = sorted(df["track_name"].dropna().unique(), key=lambda t: df[df.track_name == t]["track_code"].iloc[0])
 tab_buttons = ""
 tab_panels = ""
+_soon = []   # 12/5: 締切(発走)が近いレース [発走, 場, R, タブ, レースタブ, レース名]
 for i, track in enumerate(tracks):
     tdf = df[df.track_name == track]
     active = "active" if i == 0 else ""
@@ -494,6 +495,9 @@ for i, track in enumerate(tracks):
         star = "★" if any(e["status"] == "対象" and e["rule"].key == "main" for e in st) else (
             "☆" if any(e["status"] == "対象" for e in st) else "")
         race_tab_buttons += f'<button class="race-tab-btn {r_active}" data-race="race-{i}-{j}">{star}{race_num}R</button>'
+        _pt = str(g["post_time"].iloc[0]) if "post_time" in g.columns and pd.notnull(g["post_time"].iloc[0]) else ""
+        if _pt:
+            _soon.append([_pt, track, race_num, f"tab-{i}", f"race-{i}-{j}", str(g["race_name"].iloc[0]) if "race_name" in g.columns else ""])
         race_panels += f'<div class="race-panel {r_active}" id="race-{i}-{j}">{race_card(rid, g)}</div>'
 
     tab_panels += f"""<section class="tab-panel {active}" id="tab-{i}">
@@ -652,6 +656,10 @@ html = f"""<!DOCTYPE html>
     padding: 0 20px; scrollbar-width: none;
   }}
   nav.tabs::-webkit-scrollbar {{ display: none; }}
+  .soon {{ display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 4px; }}
+  .soon-l {{ font-size: .75rem; font-weight: 700; color: var(--ink-soft); }}
+  .soon-b {{ border: 1px solid #c9c2b2; background: #fff; border-radius: 16px; padding: 4px 10px; font-size: .8rem; cursor: pointer; }}
+  .soon-b small {{ color: #8a7f6e; }} .soon-b.hot {{ border-color: #B3261E; background: #FDECEA; }} .soon-b.hot small {{ color: #B3261E; font-weight: 700; }}
   .tab-btn {{
     flex: 0 0 auto; background: transparent; border: none; cursor: pointer;
     color: #CFE3D8; font-family: "Noto Sans JP", sans-serif; font-weight: 700;
@@ -866,6 +874,7 @@ html = f"""<!DOCTYPE html>
     </div>
     <nav class="links"><a href="drops.html">オッズ急落</a><a href="print.html">印刷用</a><a href="performance.html">成績</a><a href="courses.html">競馬場</a></nav>
   </div>
+  <div class="soon" id="soon"></div>
   <nav class="tabs">{tab_buttons}</nav>
 </header>
 <main>{zenjitsu_note}{fold(guide + aibet_summary + hit_summary + ev_summary)}{tab_panels}</main>
@@ -897,6 +906,29 @@ html = f"""<!DOCTYPE html>
   開催日は5分おき・前日の夜は10分おきに自動でも取り直しています。</p>
 </details></footer>
 <script>
+// 12/5: 発走が近いレース(次の3つ)。発走の2分前まで出し、押すとそのレースを開く
+(function(){{
+  var S = {json.dumps(_soon, ensure_ascii=False)};
+  var box = document.getElementById('soon'); if (!box || !S.length) return;
+  function jst(){{ return new Date(Date.now() + (new Date().getTimezoneOffset() + 540) * 60000); }}
+  function draw(){{
+    var n = jst(), m = n.getHours() * 60 + n.getMinutes() + n.getSeconds() / 60;
+    var up = S.map(function(x){{ var t = x[0].split(':'); return [(+t[0]) * 60 + (+t[1]) - m, x]; }})
+              .filter(function(z){{ return z[0] > -1; }}).sort(function(a, b){{ return a[0] - b[0]; }}).slice(0, 3);
+    if (!up.length) {{ box.style.display = 'none'; return; }}
+    box.innerHTML = '<span class="soon-l">発走が近い</span>' + up.map(function(z){{
+      var mm = Math.max(0, Math.floor(z[0])), ss = Math.max(0, Math.floor((z[0] - Math.floor(z[0])) * 60));
+      return '<button type="button" class="soon-b' + (z[0] < 5 ? ' hot' : '') + '" data-t="' + z[1][3] + '" data-r="' + z[1][4] + '">'
+        + '<b>' + z[1][1] + z[1][2] + 'R</b> ' + z[1][0] + ' <small>あと' + (z[0] >= 60 ? Math.floor(mm / 60) + '時間' + (mm % 60) + '分' : mm + '分' + (mm < 10 ? ss + '秒' : '')) + '</small></button>';
+    }}).join('');
+    box.querySelectorAll('.soon-b').forEach(function(b){{ b.onclick = function(){{
+      var t = document.querySelector('.tab-btn[data-tab="' + b.dataset.t + '"]'); if (t) t.click();
+      var r = document.querySelector('.race-tab-btn[data-race="' + b.dataset.r + '"]'); if (r) r.click();
+      var el = document.getElementById(b.dataset.r); if (el) el.scrollIntoView({{ behavior: 'smooth', block: 'start' }});
+    }}; }});
+  }}
+  draw(); setInterval(draw, 1000);
+}})();
 document.querySelectorAll('.tab-btn').forEach(btn => {{
   btn.addEventListener('click', () => {{
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
