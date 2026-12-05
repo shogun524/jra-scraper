@@ -65,6 +65,14 @@ WAKU_COLORS = {
 }
 
 df = pd.read_csv(IN_CSV)
+# 12/5: 軸馬モデル(jiku.py)の3着内率。失敗してもページは出す
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import jiku as _jiku
+    df["jiku_p3"] = _jiku.predict(df)
+except Exception as _e:  # noqa: BLE001
+    print(f"[WARN] 軸馬モデル: {_e}")
+    df["jiku_p3"] = np.nan
 if "track_code" in df.columns:
     df["track_code"] = df["track_code"].astype(str).str.zfill(2)
     df["track_name"] = df.get("track_name", df["track_code"].map(TRACK_NAMES))
@@ -304,6 +312,16 @@ def _skip_set(race_id, g, post_time):
     return sk, False
 
 
+def jiku_badge(r):
+    """軸馬(jiku.py の3着内率): 80%以上=軸(過去 実際の3着内87〜89%・複勝回収94〜95%)、70〜80%=軸候補(75〜79%・87〜91%)"""
+    v = r.get("jiku_p3")
+    if not pd.notnull(v) or v < 0.70:
+        return ""
+    if v >= 0.80:
+        return f' <span class="jk jk-a">軸 {v*100:.0f}%</span>'
+    return f' <span class="jk jk-b">軸候補 {min(v*100, 79.9):.0f}%</span>'
+
+
 def race_card(race_id, g):
     g = g.sort_values("pred_win_rank")
     first = g.iloc[0]
@@ -419,7 +437,7 @@ def race_card(race_id, g):
         <tr class="{rank_cls}">
           <td class="c">{mk_cell}</td>
           <td class="c ubc">{waku_badge(r.get('waku'))}<b class="ubn">{umaban}</b></td>
-          <td class="horse">{r['horse']}<br><small class="sub">{sub}</small>{blood}</td>
+          <td class="horse">{r['horse']}{jiku_badge(r)}<br><small class="sub">{sub}</small>{blood}</td>
           <td class="r od">{odds}</td>
           <td class="r pct"><b>{r['pred_win_norm']*100:.1f}</b><small>%</small><br><small class="sub">3着内{r['pred_top3_norm']*100:.0f}%</small>{mm_html(r)}</td>
           <td class="c">{vt_html if vt_html != "-" else ""}<br><small class="evs">{ev_badge}</small></td>
@@ -729,6 +747,8 @@ html = f"""<!DOCTYPE html>
   .vt-ok {{ background: #E9F2E4; color: #4A7A2E; }}
   .vt-mid {{ background: #F0EBDD; color: #6B5F4D; }}
   .vt-bad {{ background: #F5DEDC; color: #B0433A; }}
+  .jk {{ display: inline-block; font-size: .68rem; font-weight: 700; border-radius: 3px; padding: 0 5px; vertical-align: 2px; white-space: nowrap; }}
+  .jk-a {{ background: #B3261E; color: #fff; }} .jk-b {{ background: #F3D9D6; color: #8E2A22; }}
   .vt-skip {{ background: #D9D6CC; color: #4F4A3C; font-size: .7rem; white-space: nowrap; }}
   .rd {{ font-variant-numeric: tabular-nums; font-weight: 700; }}
   .rd-good {{ color: var(--good); }}
@@ -854,6 +874,7 @@ html = f"""<!DOCTYPE html>
     マイナスなら過剰人気の疑い。<br>
     <b>妙味</b>: オッズ+補正モデル(単勝オッズに、市場が織り込み切れていない要素を足したもの)の1着率が、オッズの見込みの何倍か。1.15倍以上=妙味あり・1.3倍以上=妙味大・0.8倍以下=過剰人気
     (2023年〜の検証で、1.15倍以上の馬の単勝回収率84%・全馬72%。100%は超えないが、穴を選ぶ目安に)。<br>
+    <b>軸 / 軸候補</b>: 近走・キャリア・距離適性・騎手・調教師・馬体重・斤量・枠・単勝オッズなどをまとめたモデルの3着内率。80%以上=軸(過去の実際の3着内87〜89%・複勝回収94〜95%)、70〜80%=軸候補(75〜79%・複勝回収87〜91%)。1番人気は3着内65〜67%。<br>
     <b>買わなくていい</b>: 込%10%以上で、込%が人気(単勝オッズ)の見込みの0.85倍以下の馬。来る率のわりに買われすぎで、過去の単勝回収は69〜71%(ほかの馬は82〜83%)。直前のオッズで判定し直します。<br>
     <b>期待値</b>: 込%(オッズ込みの1着率)×単勝オッズ。1.0を超えると単勝の回収率が100%を超える見込み(11/15〜。以前はAIの1着率×オッズ)。<br>
     <b>旧◎</b>: 旧AI(前の版のAI)の1位。AI買い目(本命・準)とOP単勝は旧AIで検証したルールなので、この馬が軸になる。 オッズ未取得時は「オッズ待ち」。
