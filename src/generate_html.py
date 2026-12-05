@@ -97,6 +97,16 @@ if _dates:
 else:
     date_label = "日付不明"
 TRIFECTA = _load_trifecta(OUT_HTML, _dates[0]) if _dates else {}
+# 12/5: レース結果(results_update が history/results_<日付>.csv に保存)。カードに着順を出す
+RESULTS = {}
+try:
+    _rp = os.path.join(os.path.dirname(OUT_HTML) or ".", "history", f"results_{_dates[0]}.csv") if _dates else ""
+    if _rp and os.path.exists(_rp):
+        _rs = pd.read_csv(_rp, dtype={"race_id": str})
+        for _rid, _g in _rs.groupby("race_id"):
+            RESULTS[str(_rid)] = {int(u): (int(f) if pd.notnull(f) else None, p) for u, f, p in zip(_g["umaban"], _g["finish"], _g["popularity"])}
+except Exception as _e:
+    print(f"[WARN] 結果の読み込みに失敗: {_e}")
 # オッズが取れているレースの割合(直前実行で更新されるほど高くなる)
 if "odds_win" in df.columns:
     n_with_odds = df.groupby("race_id")["odds_win"].apply(lambda s: s.notna().any()).sum()
@@ -504,6 +514,9 @@ def race_card(race_id, g):
         _t = _tags.get(int(r["umaban"]))
         if _t:
             mk_cell += f'<br><span class="htag {_t[1]}">{_t[0]}</span>'
+        _fin = (RESULTS.get(str(race_id)) or {}).get(int(r["umaban"]), (None, None))[0]
+        if _fin:
+            mk_cell = f'<span class="fin fin{_fin if _fin <= 3 else 0}">{_fin}着</span><br>' + mk_cell
         sub = " ".join(x for x in [str(r.get("jockey") or ""), weight_html if weight_html != "-" else ""] if x)
         rows += f"""
         <tr class="{rank_cls}{' kesi' if (pd.notnull(r.get('jiku_p3')) and r['jiku_p3'] < 0.03) else ''}">
@@ -515,8 +528,14 @@ def race_card(race_id, g):
           <td class="c">{vt_html if vt_html != "-" else ""}<br><small class="evs">{ev_badge}</small></td>
         </tr>"""
 
+    _res = RESULTS.get(str(race_id)) or {}
+    _top = sorted([(f, u, p) for u, (f, p) in _res.items() if f and f <= 3])
+    res_html = ""
+    if len(_top) >= 3:
+        res_html = ('<div class="res-line">結果 ' + '<em>→</em>'.join(f'<b class="fin fin{f}">{u}</b>' for f, u, p in _top[:3])
+                    + '<small>(' + '・'.join(f'{int(p)}人気' if pd.notnull(p) else '-' for f, u, p in _top[:3]) + ')</small></div>')
     return f"""
-    <article class="race-card">
+    <article class="race-card{' done' if res_html else ''}">
       <header class="race-card-head">
         <span class="race-num">{int(first['race_number'])}<small>R</small></span>
         <div class="race-title">
@@ -526,6 +545,7 @@ def race_card(race_id, g):
           <!-- 11/29: 的中率重視・3連複の買い目行はやめた -->
         </div>
       </header>
+      {res_html}
       {aibet_html}
       <a class="aite-link" href="aite.html?k={race_id}">AI相手選び・おまかせ <small>頭を選ぶと買い目と合成オッズ</small> ›</a>
       <div class="table-scroll">
@@ -721,6 +741,12 @@ html = f"""<!DOCTYPE html>
     padding: 0 20px; scrollbar-width: none;
   }}
   nav.tabs::-webkit-scrollbar {{ display: none; }}
+  .res-line {{ margin: 6px 12px 4px; padding: 7px 10px; background: #FFF8E6; border: 1px solid #E8C873; border-radius: 8px; font-weight: 700; font-size: .95rem; }}
+  .res-line em {{ font-style: normal; color: #999; margin: 0 3px; }}
+  .res-line small {{ font-weight: 400; color: #777; margin-left: 6px; font-size: .75rem; }}
+  .fin {{ display: inline-block; min-width: 22px; padding: 1px 4px; border-radius: 4px; background: #E5E5E5; color: #555; font-size: .72rem; font-weight: 700; text-align: center; }}
+  .res-line .fin {{ font-size: .95rem; min-width: 26px; }}
+  .fin1 {{ background: #D4A017; color: #fff; }} .fin2 {{ background: #9AA5B1; color: #fff; }} .fin3 {{ background: #B87333; color: #fff; }}
   .aite-link {{ display: block; margin: 6px 12px 8px; padding: 9px 12px; background: #1F4D3A; color: #fff; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: .9rem; }}
   .aite-link small {{ font-weight: 400; color: #CFE3D8; margin-left: 4px; }}
   .osu {{ margin: 6px 12px 8px; padding: 8px 10px; background: #F6F3EA; border: 1px solid #E2DCCB; border-radius: 8px; }}

@@ -20,7 +20,7 @@ WAKU_COLORS = {1: ("#FFFFFF", "#2A2118"), 2: ("#1A1A1A", "#FFFFFF"), 3: ("#D0342
 TRACK_NAMES = {"01": "札幌", "02": "函館", "03": "福島", "04": "新潟", "05": "東京", "06": "中山", "07": "中京", "08": "京都", "09": "阪神", "10": "小倉"}
 
 
-def build_data(df, tan, today, res=None):
+def build_data(df, tan, today, res=None, extra=None):
     races = []
     tracks = sorted(df["track_code"].astype(str).str.zfill(2).unique())
     for rid, g in df.groupby("race_id"):
@@ -44,6 +44,8 @@ def build_data(df, tan, today, res=None):
             k=str(rid), v=TRACK_NAMES.get(tc, tc), vi=tracks.index(tc), no=int(g["race_number"].iloc[0]),
             t=str(g["race_name"].iloc[0]) if "race_name" in g.columns else "", dl=str(g["post_time"].iloc[0] or ""),
             mode="odds" if od else "ai", g=0, res=(res or {}).get(str(rid)),
+            o3f=((extra or {}).get("trio") or {}).get(str(rid), {}), ou=((extra or {}).get("uren") or {}).get(str(rid), {}),
+            ow=((extra or {}).get("wide") or {}).get(str(rid), {}),
             cars=[[int(r["umaban"]), str(r.get("horse") or ""), str(r.get("jockey") or "")] for _, r in g.iterrows()],
             col={str(int(r["umaban"])): WAKU_COLORS.get(int(r["waku"]) if pd.notnull(r.get("waku")) else 0, ("#888", "#fff")) for _, r in g.iterrows()},
             j=j))
@@ -76,7 +78,24 @@ def write(pred_csv, site):
                 res[str(rid)] = [int(x) for x in g["umaban"][:3]]
     except (OSError, ValueError, KeyError):
         pass
-    data = build_data(df, tan, day, res)
+    # 12/5: 3連複(trio_latest)・馬連とワイド(latest_<日付>.csv)のオッズも(おまかせ・フォーメの券種切り替え用)
+    extra = {"trio": {}, "uren": {}, "wide": {}}
+    try:
+        with open(os.path.join(site, "odds_history", f"trio_latest_{day}.json"), encoding="utf-8") as f:
+            for rid, v in json.load(f).items():
+                extra["trio"][str(rid)] = {"-".join(map(str, sorted(int(x) for x in k.split("-")))): round(float(o), 1) for k, o in (v.get("odds") or {}).items()}
+    except (OSError, ValueError):
+        pass
+    try:
+        lt = pd.read_csv(os.path.join(site, "odds_history", f"latest_{day}.csv"), dtype={"race_id": str, "combo": str})
+        for (rid, bet), g in lt.groupby(["race_id", "bet"]):
+            key = {"馬連": "uren", "ワイド": "wide"}.get(bet)
+            if key:
+                extra[key][str(rid)] = {"-".join(map(str, sorted(int(x) for x in c.split("-")))): round(float(o), 1)
+                                        for c, o in zip(g["combo"], g["odds"]) if pd.notnull(o)}
+    except (OSError, ValueError, KeyError):
+        pass
+    data = build_data(df, tan, day, res, extra)
     with open(os.path.join(site, "aite_data.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(HERE, "aite_page.html"), encoding="utf-8") as f:
