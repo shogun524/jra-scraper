@@ -268,7 +268,7 @@ def ev_box(race_id):
 
 # 12/5: 「買わなくていい」= 込%10%以上で、込%が人気(単勝オッズ)の見込みの0.85倍以下(value_ratio<=0.85)の馬。
 # 過去(2024 / 2025-26)の込%10%以上の馬: 単勝回収 71% / 69%(約3か月ごと8期間すべて60〜86%)、それ以外は 83% / 82%。
-# 締切(発走)15分前の判定で固定し、直前のオッズの動きで変わらないようにする(docs の _label_lock.json に残す)。
+# (12/5 朝: 発走15分前で固定したが、直前のオッズのほうが当たるのでやめた。オッズは2分おきに更新)
 import json as _json, datetime as _dt
 from zoneinfo import ZoneInfo as _ZI
 _LOCK_PATH = os.path.join(os.path.dirname(OUT_HTML) or ".", "_label_lock.json")
@@ -294,7 +294,7 @@ def _skip_set(race_id, g, post_time):
     try:
         h, m = map(int, str(post_time).split(":")[:2])
         pt = now.replace(hour=h, minute=m, second=0, microsecond=0)
-        if now >= pt - _dt.timedelta(minutes=15) and g["mm_win"].notna().any():
+        if False and now >= pt - _dt.timedelta(minutes=15) and g["mm_win"].notna().any():   # 12/5: 固定はやめた(直前のオッズのほうが当たる)
             _LOCK[key] = sorted(sk)
             with open(_LOCK_PATH, "w", encoding="utf-8") as f:
                 _json.dump(_LOCK, f)
@@ -854,7 +854,7 @@ html = f"""<!DOCTYPE html>
     マイナスなら過剰人気の疑い。<br>
     <b>妙味</b>: オッズ+補正モデル(単勝オッズに、市場が織り込み切れていない要素を足したもの)の1着率が、オッズの見込みの何倍か。1.15倍以上=妙味あり・1.3倍以上=妙味大・0.8倍以下=過剰人気
     (2023年〜の検証で、1.15倍以上の馬の単勝回収率84%・全馬72%。100%は超えないが、穴を選ぶ目安に)。<br>
-    <b>買わなくていい</b>: 込%10%以上で、込%が人気(単勝オッズ)の見込みの0.85倍以下の馬。来る率のわりに買われすぎで、過去の単勝回収は69〜71%(ほかの馬は82〜83%)。発走15分前の判定で固定(🔒)。<br>
+    <b>買わなくていい</b>: 込%10%以上で、込%が人気(単勝オッズ)の見込みの0.85倍以下の馬。来る率のわりに買われすぎで、過去の単勝回収は69〜71%(ほかの馬は82〜83%)。直前のオッズで判定し直します。<br>
     <b>期待値</b>: 込%(オッズ込みの1着率)×単勝オッズ。1.0を超えると単勝の回収率が100%を超える見込み(11/15〜。以前はAIの1着率×オッズ)。<br>
     <b>旧◎</b>: 旧AI(前の版のAI)の1位。AI買い目(本命・準)とOP単勝は旧AIで検証したルールなので、この馬が軸になる。 オッズ未取得時は「オッズ待ち」。
   </p>

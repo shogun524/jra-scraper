@@ -3,7 +3,7 @@ name: JRA 常駐（予想・オッズ・結果をこの中から起こす）
 # GitHub の定期実行(cron)は混雑時に大きく間引かれ、12/1〜12/4 は一度も動かなかった。
 # 12/4: このジョブが1日中動き続け(5時間40分ごとに自分を起こし直すリレー)、時刻になったら
 #   予想(weekly_predict)・オッズ(odds_update)・結果(results_update) を自分で起こす。cron は保険。
-#   土日月: 7:00/9:30/11:00/12:30/14:00/15:30 に予想、8:30〜16:45 は5分おきにオッズ、17:23/20:23 に結果
+#   土日月: 7:00/9:30/11:00/12:30/14:00/15:30 に予想、8:30〜16:45 は2分おきにオッズ、17:23/20:23 に結果
 #   金土日の夜: 18:41 と 21:41 に翌日の予想(前日オッズ用)、17:00〜23:55 は10分おきにオッズ(翌日の予想があるとき)
 #   開催のない日に起こしても、各ワークフローは開催なしで正常に終わる。
 on:
@@ -55,7 +55,7 @@ jobs:
             if [ $race_day = 1 ]; then
               for t in 0700 0930 1100 1230 1400 1530; do slot weekly_predict.yml $t 60; done
               for t in 1723 2023; do slot results_update.yml $t 90; done
-              if [ "$hm" -ge 0830 ] && [ "$hm" -lt 1645 ] && [ $((now - last_odds)) -ge 290 ]; then
+              if [ "$hm" -ge 0830 ] && [ "$hm" -lt 1645 ] && [ $((now - last_odds)) -ge 110 ]; then   # 12/5: 5分→2分おき
                 gh workflow run odds_update.yml --ref "${GITHUB_REF_NAME}" && last_odds=$now
               fi
             fi
