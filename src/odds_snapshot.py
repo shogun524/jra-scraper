@@ -269,6 +269,13 @@ def main():
     except (OSError, ValueError):
         tri_latest = {}
     tri_raw_saved = os.path.exists(os.path.join(odir, f"raw_{today}_type{TRI_TYPE}.txt"))
+    tan_path = os.path.join(odir, f"tan_latest_{today}.json")
+    try:
+        with open(tan_path, encoding="utf-8") as f:
+            tan_latest = json.load(f)
+    except (OSError, ValueError):
+        tan_latest = {}
+    tan_raw_saved = os.path.exists(os.path.join(odir, f"raw_{today}_type8.txt"))
     for rid in races:
         g = df[df["race_id"] == rid]
         for _, r in g.iterrows():
@@ -306,6 +313,21 @@ def main():
             except Exception as e:
                 log(f"  [{rid}] 3連複オッズ取得失敗: {e}")
             time.sleep(0.4)
+            # 12/5: 3連単(type=8、最大4896組)も取る(AI相手選び・おまかせの合成オッズ用)
+            try:
+                raw = http_get(ODDS_API.format(race_id=rid, type=8),
+                               referer=f"https://race.netkeiba.com/odds/index.html?type=b8&race_id={rid}")
+                tan = parse_trifecta_odds(raw)
+                if not tan_raw_saved or not tan:
+                    with open(os.path.join(odir, f"raw_{today}_type8.txt"), "a", encoding="utf-8") as f:
+                        f.write(f"--- {ts} {rid} 解析{len(tan)}組\n{raw[:6000]}\n")
+                    tan_raw_saved = True
+                if tan:
+                    tan_latest[rid] = {"ts": ts, "odds": {f"{a}-{b}-{c}": o for (a, b, c), o in tan.items()}}
+                    log(f"  [{rid}] 3連単 {len(tan)}組")
+            except Exception as e:
+                log(f"  [{rid}] 3連単オッズ取得失敗: {e}")
+            time.sleep(0.4)
         if mtp is not None and mtp <= 80 and g["horse_weight"].isna().all():
             weights_updated += refresh_weights(df, rid, today, log)
             time.sleep(0.4)
@@ -314,6 +336,9 @@ def main():
     if tri_latest:
         with open(tri_path, "w", encoding="utf-8") as f:
             json.dump(tri_latest, f)
+    if tan_latest:
+        with open(tan_path, "w", encoding="utf-8") as f:
+            json.dump(tan_latest, f)
     new = pd.DataFrame(rows, columns=HIST_COLS)
     hist_path = os.path.join(odir, f"odds_{today}.csv")
     hist = pd.concat([pd.read_csv(hist_path, dtype={"race_id": str, "combo": str}), new], ignore_index=True) \

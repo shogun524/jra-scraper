@@ -126,6 +126,7 @@ jobs:
         if: steps.scrape.outputs.has_races == 'true'
         run: |
           python src/generate_html.py data/predictions.csv docs/index.html
+          python src/aite.py data/predictions.csv docs || echo "::warning::AI相手選びを作れませんでした"
           python src/generate_course_guide.py
           # オッズ定期更新ジョブが読み込めるよう、予測結果も公開ページに置く
           cp data/predictions.csv docs/predictions.csv

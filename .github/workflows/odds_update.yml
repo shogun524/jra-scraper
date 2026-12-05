@@ -96,6 +96,12 @@ jobs:
         if: steps.odds.outputs.updated == 'true'
         run: python src/generate_html.py site/predictions.csv site/index.html
 
+      # 12/5: AI相手選び・おまかせ(競輪と同じページ)。3連単オッズは odds_snapshot が発走60分前から取る
+      - name: AI相手選び
+        if: steps.odds.outputs.updated == 'true'
+        continue-on-error: true
+        run: python src/aite.py site/predictions.csv site
+
       # 発走前に大きく下がった馬・組の一覧(drops.html)
 
       # できあがりPDF(アプリ内ブラウザでは印刷ボタンが動かないので、ダウンロードだけで済むように)。20分おきに作り直す

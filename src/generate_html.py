@@ -520,7 +520,7 @@ def race_card(race_id, g):
         </div>
       </header>
       {aibet_html}
-      {osu_html(g)}
+      <a class="aite-link" href="aite.html?k={race_id}">AI相手選び・おまかせ <small>頭を選ぶと買い目と合成オッズ</small> ›</a>
       <div class="table-scroll">
       <table class="ht"><colgroup><col style="width:26px"><col style="width:50px"><col><col style="width:58px"><col style="width:50px"><col style="width:54px"></colgroup>
         <thead>
@@ -714,6 +714,8 @@ html = f"""<!DOCTYPE html>
     padding: 0 20px; scrollbar-width: none;
   }}
   nav.tabs::-webkit-scrollbar {{ display: none; }}
+  .aite-link {{ display: block; margin: 6px 12px 8px; padding: 9px 12px; background: #1F4D3A; color: #fff; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: .9rem; }}
+  .aite-link small {{ font-weight: 400; color: #CFE3D8; margin-left: 4px; }}
   .osu {{ margin: 6px 12px 8px; padding: 8px 10px; background: #F6F3EA; border: 1px solid #E2DCCB; border-radius: 8px; }}
   .osu-h {{ display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; font-size: .85rem; }}
   .osu-bs {{ display: flex; gap: 4px; flex-wrap: wrap; }}

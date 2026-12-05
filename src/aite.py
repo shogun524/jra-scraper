@@ -1,0 +1,79 @@
+"""
+JRA の AI相手選び・おまかせ(12/5)。競輪の aite.py(keirin-scraper)のページをそのまま使う。
+  write(pred_csv, site)  … site/aite_data.json(全レースの3連単の出目確率とオッズ)と site/aite.html を書く
+出目確率: 込%(オッズ込みの1着率・無ければAIの1着率)からハービルの式で3連単の各目の確率を出す。
+オッズ: odds_snapshot.py が発走60分前から取る3連単(type=8)の最新値(odds_history/tan_latest_<日付>.json)。
+"""
+import datetime
+import itertools
+import json
+import os
+import sys
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+JST = ZoneInfo("Asia/Tokyo")
+HERE = os.path.dirname(os.path.abspath(__file__))
+WAKU_COLORS = {1: ("#FFFFFF", "#2A2118"), 2: ("#1A1A1A", "#FFFFFF"), 3: ("#D0342C", "#FFFFFF"), 4: ("#1E5FA8", "#FFFFFF"),
+               5: ("#EFC94C", "#2A2118"), 6: ("#2E8B57", "#FFFFFF"), 7: ("#E8792B", "#FFFFFF"), 8: ("#E8A0BC", "#2A2118")}
+TRACK_NAMES = {"01": "札幌", "02": "函館", "03": "福島", "04": "新潟", "05": "東京", "06": "中山", "07": "中京", "08": "京都", "09": "阪神", "10": "小倉"}
+
+
+def build_data(df, tan, today):
+    races = []
+    tracks = sorted(df["track_code"].astype(str).str.zfill(2).unique())
+    for rid, g in df.groupby("race_id"):
+        g = g.sort_values("umaban")
+        col = "mm_win" if ("mm_win" in g.columns and g["mm_win"].notna().all()) else "pred_win_norm"
+        p = {int(u): float(v) for u, v in zip(g["umaban"], g[col]) if pd.notnull(v)}
+        z = sum(p.values())
+        if len(p) < 3 or not z:
+            continue
+        p = {k: v / z for k, v in p.items()}
+        od = (tan.get(str(rid)) or {}).get("odds") or {}
+        j = []
+        for a, b, c in itertools.permutations(p, 3):
+            if p[a] + p[b] >= 0.999:
+                continue
+            q = p[a] * p[b] / (1 - p[a]) * p[c] / (1 - p[a] - p[b])
+            o = od.get(f"{a}-{b}-{c}")
+            j.append([a, b, c, round(q * 1e5), round(float(o), 1) if o else 0])
+        tc = str(g["track_code"].iloc[0]).zfill(2)
+        races.append(dict(
+            k=str(rid), v=TRACK_NAMES.get(tc, tc), vi=tracks.index(tc), no=int(g["race_number"].iloc[0]),
+            t=str(g["race_name"].iloc[0]) if "race_name" in g.columns else "", dl=str(g["post_time"].iloc[0] or ""),
+            mode="odds" if od else "ai", g=0,
+            cars=[[int(r["umaban"]), str(r.get("horse") or ""), str(r.get("jockey") or "")] for _, r in g.iterrows()],
+            col={str(int(r["umaban"])): WAKU_COLORS.get(int(r["waku"]) if pd.notnull(r.get("waku")) else 0, ("#888", "#fff")) for _, r in g.iterrows()},
+            j=j))
+    races.sort(key=lambda r: (r["vi"], r["no"]))
+    now = datetime.datetime.now(JST)
+    return dict(date=today, updated=now.strftime("%H:%M"), races=races, auto={})
+
+
+def write(pred_csv, site):
+    df = pd.read_csv(pred_csv, dtype={"race_id": str})
+    today = datetime.datetime.now(JST).date().isoformat()
+    if "race_date" in df.columns:
+        d = df[df["race_date"].astype(str).str[:10] >= today]
+        df = d if len(d) else df
+    day = str(df["race_date"].astype(str).str[:10].min()) if "race_date" in df.columns and len(df) else today
+    df = df[df["race_date"].astype(str).str[:10] == day] if "race_date" in df.columns else df
+    try:
+        with open(os.path.join(site, "odds_history", f"tan_latest_{day}.json"), encoding="utf-8") as f:
+            tan = json.load(f)
+    except (OSError, ValueError):
+        tan = {}
+    data = build_data(df, tan, day)
+    with open(os.path.join(site, "aite_data.json"), "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+    with open(os.path.join(HERE, "aite_page.html"), encoding="utf-8") as f:
+        page = f.read()
+    with open(os.path.join(site, "aite.html"), "w", encoding="utf-8") as f:
+        f.write(page.replace("__COLORS__", "{}"))
+    print(f"[INFO] AI相手選び: {len(data['races'])}レース(3連単オッズあり {sum(1 for r in data['races'] if r['mode'] == 'odds')})")
+
+
+if __name__ == "__main__":
+    write(sys.argv[1], sys.argv[2])
