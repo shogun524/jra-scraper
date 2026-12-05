@@ -20,7 +20,7 @@ WAKU_COLORS = {1: ("#FFFFFF", "#2A2118"), 2: ("#1A1A1A", "#FFFFFF"), 3: ("#D0342
 TRACK_NAMES = {"01": "札幌", "02": "函館", "03": "福島", "04": "新潟", "05": "東京", "06": "中山", "07": "中京", "08": "京都", "09": "阪神", "10": "小倉"}
 
 
-def build_data(df, tan, today):
+def build_data(df, tan, today, res=None):
     races = []
     tracks = sorted(df["track_code"].astype(str).str.zfill(2).unique())
     for rid, g in df.groupby("race_id"):
@@ -43,7 +43,7 @@ def build_data(df, tan, today):
         races.append(dict(
             k=str(rid), v=TRACK_NAMES.get(tc, tc), vi=tracks.index(tc), no=int(g["race_number"].iloc[0]),
             t=str(g["race_name"].iloc[0]) if "race_name" in g.columns else "", dl=str(g["post_time"].iloc[0] or ""),
-            mode="odds" if od else "ai", g=0,
+            mode="odds" if od else "ai", g=0, res=(res or {}).get(str(rid)),
             cars=[[int(r["umaban"]), str(r.get("horse") or ""), str(r.get("jockey") or "")] for _, r in g.iterrows()],
             col={str(int(r["umaban"])): WAKU_COLORS.get(int(r["waku"]) if pd.notnull(r.get("waku")) else 0, ("#888", "#fff")) for _, r in g.iterrows()},
             j=j))
@@ -65,7 +65,18 @@ def write(pred_csv, site):
             tan = json.load(f)
     except (OSError, ValueError):
         tan = {}
-    data = build_data(df, tan, day)
+    # 12/5: 終わったレースの結果(1〜3着)。live_results.py が history/results_<日付>.csv に書く
+    res = {}
+    try:
+        r = pd.read_csv(os.path.join(site, "history", f"results_{day}.csv"), dtype={"race_id": str})
+        r["finish"] = pd.to_numeric(r["finish"], errors="coerce")
+        for rid, g in r[r["finish"].between(1, 3)].groupby("race_id"):
+            g = g.sort_values("finish")
+            if list(g["finish"])[:3] == [1, 2, 3]:
+                res[str(rid)] = [int(x) for x in g["umaban"][:3]]
+    except (OSError, ValueError, KeyError):
+        pass
+    data = build_data(df, tan, day, res)
     with open(os.path.join(site, "aite_data.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(HERE, "aite_page.html"), encoding="utf-8") as f:

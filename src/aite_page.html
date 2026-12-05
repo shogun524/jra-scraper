@@ -62,6 +62,8 @@
   .row.frow { grid-template-columns:30px minmax(0,1fr) auto 128px; gap:8px; } .row.frow .nm { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .row.frow .pc { flex:0 0 auto; } .row.frow .fbs { display:flex; gap:3px; flex:0 0 auto; }
   .row.frow .fb { min-width:0 !important; width:40px; flex:0 0 40px; padding:8px 0 !important; margin:0 !important; font-size:.76rem; }
+  .tk.hit { background:#E6F4EA; } .hitb { font-size:.7rem; color:#fff; background:#1F7A3A; border-radius:3px; padding:0 4px; margin-right:4px; }
+  .resb, .resl { display:flex; align-items:center; gap:4px; flex-wrap:wrap; font-size:.85rem; margin:6px 0; } .resl { width:100%; }
   .tk.are { background:#FFF4E5; } .aretag { color:#C0392B; font-size:.75rem; }
   .prev .vt { margin-top:4px; padding-top:6px; border-top:1px dashed var(--line); } .prev .vt b { font-size:1rem; }
   .prev .sm { font-size:.74rem; color:var(--soft); }
@@ -165,7 +167,10 @@
       else if (r > 0.9) { vt = '平均並み'; }
       else { cls = 'bad'; vt = '平均より' + (-d) + '%辛い'; }
     }
-    return '<div class="prev"><div class="l"><span>' + label + '</span><b>' + s.n + '点</b></div>'
+    var rs = '';
+    if (R.res) { var hk = R.res.join('-'), ho = R.O[hk];
+      rs = '<div class="l"><span>結果 ' + R.res.join('-') + (ho ? '(約' + Math.floor(ho * 100).toLocaleString() + '円)' : '') + '</span><b class="' + (tks.indexOf(hk) >= 0 ? 'good">的中' : 'bad">はずれ') + '</b></div>'; }
+    return '<div class="prev">' + rs + '<div class="l"><span>' + label + '</span><b>' + s.n + '点</b></div>'
       + '<div class="l big"><span>AI的中見込み</span><b>' + pct(s.p) + '</b></div>'
       + '<div class="l"><span>今の合成オッズ</span><b class="' + cls + '">' + (s.comp ? s.comp.toFixed(1) + '倍' : 'オッズ待ち') + '</b></div>'
       + '<div class="l"><span>平均的な合成(的中見込みから)</span><b>' + avg.toFixed(1) + '倍</b></div>'
@@ -400,8 +405,9 @@
       if (on.length && !A) html += '<p class="empty" style="color:var(--bad)">資金が足りません(' + on.length + '点なら最低' + (on.length*100).toLocaleString() + '円)</p>';
     }
     L.forEach(function(k){ var c = k.split('-'), sel = off.indexOf(k) < 0, y = A && A[k], o = R.O[k];
-      html += '<div class="tk' + (sel ? '' : ' off') + '"><input type="checkbox" class="sel" data-k="' + k + '"' + (sel ? ' checked' : '') + '>'
-        + '<div class="cs">' + car(c[0],1) + '<em>-</em>' + car(c[1],1) + '<em>-</em>' + car(c[2],1) + '</div>'
+      var hit = R.res && R.res.join('-') == k;
+      html += '<div class="tk' + (sel ? '' : ' off') + (hit ? ' hit' : '') + '"><input type="checkbox" class="sel" data-k="' + k + '"' + (sel ? ' checked' : '') + '>'
+        + '<div class="cs">' + (hit ? '<b class="hitb">的中</b>' : '') + car(c[0],1) + '<em>-</em>' + car(c[1],1) + '<em>-</em>' + car(c[2],1) + '</div>'
         + '<div class="p">' + (y ? y.toLocaleString() + '円' : pct(R.P[k]||0)) + '<small>' + (o ? o.toFixed(1) + '倍' : 'オッズ待ち')
         + (y && o ? '・当たれば' + Math.floor(y * o).toLocaleString() + '円' : (y ? '' : '')) + '</small></div>'
         + '<button type="button" class="rm" data-k="' + k + '">外す</button></div>'; });
@@ -409,6 +415,9 @@
       var tot = 0, mn = 1e18, mx = 0, gami = 0;
       on.forEach(function(k){ tot += A[k]; var r = R.O[k] ? A[k] * R.O[k] : 0; if (r) { mn = Math.min(mn, r); mx = Math.max(mx, r); } });
       on.forEach(function(k){ if (R.O[k] && A[k] * R.O[k] < tot) gami++; });
+      if (R.res) { var hk = R.res.join('-'), ho = R.O[hk];
+        html += '<div class="resb">結果 ' + R.res.map(function(c){ return car(c,1); }).join('<em>-</em>')
+          + (on.indexOf(hk) >= 0 ? ' <b class="good">的中' + (ho ? '・払戻の目安 約' + Math.floor(A[hk] * ho).toLocaleString() + '円(投資' + tot.toLocaleString() + '円)' : '') + '</b>' : ' <b class="bad">はずれ</b>') + '</div>'; }
       html += '<div class="prev"><div class="l"><span>合計</span><b>' + on.length + '点・' + tot.toLocaleString() + '円</b></div>'
         + (mx ? '<div class="l"><span>当たったときの払戻</span><b>' + Math.floor(mn).toLocaleString() + '〜' + Math.floor(mx).toLocaleString() + '円</b></div>' : '')
         + '<div class="l"><span>当たっても元が取れない目(トリガミ)</span><b class="' + (gami ? 'bad' : 'good') + '">' + gami + '点</b></div>'
@@ -451,7 +460,8 @@
       history.replaceState(null, '', '?k=' + b.dataset.k); pick(b.dataset.k); }); });
     var on = document.querySelector('#races button.on'); if (on) on.scrollIntoView({inline:'center', block:'nearest'});
     document.getElementById('hbadge').innerHTML = esc(R.v) + '<b>' + R.no + 'R</b>';
-    document.getElementById('rinfo').innerHTML = '<span><b>' + esc(R.t) + '</b>　締切 ' + esc(R.dl) + '</span><span>' + (R.mode == 'odds' ? 'AI+オッズ' : 'AIだけ(オッズ待ち)') + '・更新 ' + D.updated + '</span>';
+    document.getElementById('rinfo').innerHTML = '<span><b>' + esc(R.t) + '</b>　締切 ' + esc(R.dl) + '</span><span>' + (R.mode == 'odds' ? 'AI+オッズ' : 'AIだけ(オッズ待ち)') + '・更新 ' + D.updated + '</span>'
+      + (R.res ? '<span class="resl">結果 ' + R.res.map(function(c){ return car(c,1); }).join('<em>-</em>') + (R.O[R.res.join('-')] ? ' 3連単 約' + Math.floor(R.O[R.res.join('-')] * 100).toLocaleString() + '円' : '') + '</span>' : '');
     document.getElementById('back').href = 'index.html';
     closeSheet(); draw();
   }
