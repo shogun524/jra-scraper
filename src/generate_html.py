@@ -70,9 +70,11 @@ try:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import jiku as _jiku
     df["jiku_p3"] = _jiku.predict(df)
+    df["jiku_rk"] = df.groupby("race_id")["jiku_p3"].rank(ascending=False, method="first")
 except Exception as _e:  # noqa: BLE001
     print(f"[WARN] 軸馬モデル: {_e}")
     df["jiku_p3"] = np.nan
+    df["jiku_rk"] = np.nan
 if "track_code" in df.columns:
     df["track_code"] = df["track_code"].astype(str).str.zfill(2)
     df["track_name"] = df.get("track_name", df["track_code"].map(TRACK_NAMES))
@@ -315,14 +317,17 @@ def _skip_set(race_id, g, post_time):
 def jiku_badge(r):
     """軸馬(jiku.py の3着内率): 80%以上=軸(過去 実際の3着内87〜89%・複勝回収94〜95%)、70〜80%=軸候補(75〜79%・87〜91%)。
     3%未満=消し(1レース約2.4頭・実際の3着内1.3〜1.7%、消しの馬が1頭でも3着内に来たレースは4〜5%)。行を灰色にする"""
-    v = r.get("jiku_p3")
+    # 12/5午後: 軸候補は「3着内率70〜80%」をやめ、各レースの3着内率上位2頭に(どちらかが3着内 85〜86%・両方 33〜34%)
+    v, rk = r.get("jiku_p3"), r.get("jiku_rk")
     if pd.notnull(v) and v < 0.03:
         return ' <span class="jk jk-x">消し</span>'
-    if not pd.notnull(v) or v < 0.70:
+    if not pd.notnull(v):
         return ""
     if v >= 0.80:
         return f' <span class="jk jk-a">軸 {int(v * 100)}%</span>'
-    return f' <span class="jk jk-b">軸候補 {int(v * 100)}%</span>'
+    if pd.notnull(rk) and rk <= 2:
+        return f' <span class="jk jk-b">軸候補{"①" if rk == 1 else "②"} {int(v * 100)}%</span>'
+    return ""
 
 
 def race_card(race_id, g):
@@ -879,7 +884,7 @@ html = f"""<!DOCTYPE html>
     マイナスなら過剰人気の疑い。<br>
     <b>妙味</b>: オッズ+補正モデル(単勝オッズに、市場が織り込み切れていない要素を足したもの)の1着率が、オッズの見込みの何倍か。1.15倍以上=妙味あり・1.3倍以上=妙味大・0.8倍以下=過剰人気
     (2023年〜の検証で、1.15倍以上の馬の単勝回収率84%・全馬72%。100%は超えないが、穴を選ぶ目安に)。<br>
-    <b>軸 / 軸候補</b>: 近走・キャリア・距離適性・騎手・調教師・馬体重・斤量・枠・単勝オッズなどをまとめたモデルの3着内率。80%以上=軸(過去の実際の3着内87〜89%・複勝回収94〜95%)、70〜80%=軸候補(75〜79%・複勝回収87〜91%)。1番人気は3着内65〜67%。<br>
+    <b>軸 / 軸候補</b>: 近走・キャリア・距離適性・騎手・調教師・馬体重・斤量・枠・単勝オッズなどをまとめたモデルの3着内率。80%以上=軸(過去の実際の3着内87〜89%・複勝回収94〜95%)。軸候補①②=各レースの3着内率の上位2頭(①は3着内65〜67%・②は53%、どちらかが3着内に来るのは85〜86%)。<br>
     <b>消し(灰色の行)</b>: 同じモデルの3着内率が3%未満の馬。1レースに約2.4頭。過去(2024〜2026年)の実際の3着内は1.3〜1.7%で、消しの馬が1頭でも3着内に来たレースは4〜5%。<br>
     <b>買わなくていい</b>: 込%10%以上で、込%が人気(単勝オッズ)の見込みの0.85倍以下の馬。来る率のわりに買われすぎで、過去の単勝回収は69〜71%(ほかの馬は82〜83%)。直前のオッズで判定し直します。<br>
     <b>期待値</b>: 込%(オッズ込みの1着率)×単勝オッズ。1.0を超えると単勝の回収率が100%を超える見込み(11/15〜。以前はAIの1着率×オッズ)。<br>
