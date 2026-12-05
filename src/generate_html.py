@@ -318,8 +318,8 @@ def jiku_badge(r):
     if not pd.notnull(v) or v < 0.70:
         return ""
     if v >= 0.80:
-        return f' <span class="jk jk-a">軸 {v*100:.0f}%</span>'
-    return f' <span class="jk jk-b">軸候補 {min(v*100, 79.9):.0f}%</span>'
+        return f' <span class="jk jk-a">軸 {int(v * 100)}%</span>'
+    return f' <span class="jk jk-b">軸候補 {int(v * 100)}%</span>'
 
 
 def race_card(race_id, g):
