@@ -31,7 +31,7 @@
   .races button.past { opacity:.45; }
   .rinfo { display:flex; justify-content:space-between; font-size:.8rem; color:var(--soft); padding:10px 0 4px; gap:8px; }
   .rinfo b { color:var(--ink); }
-  .modes { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin:8px 0 6px; }
+  .modes { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:8px 0 6px; }
   .modes button { border:none; background:#E8E2D3; color:var(--ink); font:inherit; font-size:.88rem; padding:12px 2px; border-radius:999px; cursor:pointer; }
   .modes button.on { background:var(--ink); color:#fff; font-weight:700; }
   .desc { font-size:.8rem; color:var(--soft); line-height:1.7; margin:6px 0 10px; }
@@ -59,6 +59,9 @@
   .prev .big b { font-size:1.6rem; }
   .prev .good { color:var(--good); } .prev .bad { color:var(--bad); }
   .capsel { margin:6px 0 10px; font-size:.85rem; } .capsel .cap { margin:0 4px 4px 0; padding:4px 10px; border:1px solid var(--line); border-radius:16px; background:#fff; } .capsel .cap.on { background:#1F4D3A; color:#fff; border-color:#1F4D3A; }
+  .row.frow { grid-template-columns:30px minmax(0,1fr) auto 128px; gap:8px; } .row.frow .nm { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row.frow .pc { flex:0 0 auto; } .row.frow .fbs { display:flex; gap:3px; flex:0 0 auto; }
+  .row.frow .fb { min-width:0 !important; width:40px; flex:0 0 40px; padding:8px 0 !important; margin:0 !important; font-size:.76rem; }
   .tk.are { background:#FFF4E5; } .aretag { color:#C0392B; font-size:.75rem; }
   .prev .vt { margin-top:4px; padding-top:6px; border-top:1px dashed var(--line); } .prev .vt b { font-size:1rem; }
   .prev .sm { font-size:.74rem; color:var(--soft); }
@@ -107,7 +110,7 @@
   <nav class="races" id="races"></nav>
   <div class="rinfo" id="rinfo"></div>
   <div class="modes" id="modes">
-    <button type="button" data-m="auto">おまかせ</button><button type="button" data-m="head">頭を選ぶ</button>
+    <button type="button" data-m="auto">おまかせ</button><button type="button" data-m="form">フォーメ</button><button type="button" data-m="head">頭を選ぶ</button>
   </div>
   <div id="body"><p class="empty">読み込み中…</p></div>
   <details class="how"><summary>数字の見方</summary>
@@ -202,6 +205,25 @@
     }
     var tk = headTickets();
     html += prevHtml(tk, h!=null ? h + '頭の買い目' : '買い目') + '<button type="button" class="add" id="add"' + (tk.length?'':' disabled') + '>一覧に追加</button>';
+    return [html, tk];
+  }
+  // ---- フォーメーション(12/5): 1着・2着・3着をそれぞれ何頭でも。点数・的中見込み・合成オッズを出す
+  function formTickets(){ var t = [];
+    st.f1.forEach(function(a){ st.f2.forEach(function(b){ st.f3.forEach(function(c){ if (a!=b && b!=c && a!=c) t.push(a+'-'+b+'-'+c); }); }); });
+    return t; }
+  function drawForm(){
+    var html = '<p class="desc">1着・2着・3着に入れる馬を、それぞれ何頭でも選んでください。選んだ組み合わせの点数・AI的中見込み・今の合成オッズが下に出ます。</p>';
+    var cs = function(a){ return a.length ? a.slice().sort(function(x,y){ return x-y; }).map(function(c){ return car(c,1); }).join('') : '未選択'; };
+    html += '<div class="crumb">1着 ' + cs(st.f1) + '｜2着 ' + cs(st.f2) + '｜3着 ' + cs(st.f3) + ' <a data-act="f0">全部はずす</a></div>';
+    var tk = formTickets();
+    html += prevHtml(tk, 'フォーメーション') + '<button type="button" class="add" id="add"' + (tk.length?'':' disabled') + '>一覧に追加</button>';
+    html += '<h3>馬を選ぶ</h3><p class="sub">1着率の高い順(右の小さい%は3着内率)</p>';
+    R.cars_.slice().sort(function(a,b){ return R.p1[b]-R.p1[a]; }).forEach(function(c){
+      html += '<div class="row frow">' + car(c) + '<div class="nm">' + esc(R.name[c]) + '<small>' + esc(R.rank[c]) + '</small></div>'
+        + '<div class="pc">' + pct(R.p1[c]||0) + '<small>3着内' + pct(R.top3[c]||0, 0) + '</small></div>'
+        + '<span class="fbs">' + [1,2,3].map(function(i){ var on = st['f'+i].indexOf(c) >= 0;
+            return '<button type="button" class="fb f' + i + (on?' on':'') + '" data-c="' + c + '">' + i + '着</button>'; }).join('') + '</span></div>';
+    });
     return [html, tk];
   }
   // ---- 3頭BOX
@@ -317,12 +339,13 @@
   }
   function draw(){
     document.querySelectorAll('#modes button').forEach(function(b){ b.classList.toggle('on', b.dataset.m == mode); });
-    var r = mode == 'head' ? drawHead() : (mode == 'box' ? drawBox() : (mode == 'aru' ? drawAru() : drawAuto()));
+    var r = mode == 'form' ? drawForm() : (mode == 'head' ? drawHead() : (mode == 'box' ? drawBox() : (mode == 'aru' ? drawAru() : drawAuto())));
     var body = document.getElementById('body'); body.innerHTML = r[0];
     body.querySelectorAll('.row button').forEach(function(b){ b.addEventListener('click', function(){ click(b); }); });
     var at = body.querySelector('#anaTog'); if (at) at.addEventListener('click', function(){ st.ana = !st.ana; draw(); });
     body.querySelectorAll('.capsel .cap').forEach(function(b){ b.addEventListener('click', function(){
       CAP = +b.dataset.cap; try { localStorage.setItem('aite-cap', CAP); } catch(e){} draw(); }); });
+    var f0 = body.querySelector('[data-act="f0"]'); if (f0) f0.addEventListener('click', function(){ st.f1 = []; st.f2 = []; st.f3 = []; draw(); });
     var h0 = body.querySelector('[data-act="h0"]'); if (h0) h0.addEventListener('click', function(){ st.h = null; st.s = []; st.t = []; draw(); });
     var add = document.getElementById('add');
     if (add) add.addEventListener('click', function(){
@@ -333,7 +356,8 @@
   function tog(a, c){ var i = a.indexOf(c); if (i>=0) a.splice(i,1); else a.push(c); }
   function click(b){
     var c = +b.dataset.c;
-    if (mode == 'head') {
+    if (mode == 'form') { tog(st[b.classList.contains('f1') ? 'f1' : (b.classList.contains('f2') ? 'f2' : 'f3')], c); }
+    else if (mode == 'head') {
       if (st.h == null) { st.h = c; st.s = []; st.t = []; }
       else if (b.classList.contains('k2')) { tog(st.s, c); st.t = st.t.filter(function(x){ return st.s.length > 1 || st.s.indexOf(x) < 0; }); }
       else if (b.classList.contains('k3')) tog(st.t, c);
@@ -343,7 +367,7 @@
     else st.n = st.n == c ? null : c;
     draw();
   }
-  function reset(){ st = {h:null, s:[], t:[], b:[], a:null, n:null, ah:[], a2:null, a3:null, ana:false}; }
+  function reset(){ st = {h:null, s:[], t:[], b:[], a:null, n:null, ah:[], a2:null, a3:null, ana:false, f1:[], f2:[], f3:[]}; }
   function updBar(){ var L = list.races[R.k] || [];
     document.getElementById('openList').textContent = '買い目の一覧' + (L.length ? '(' + L.length + '点)' : ''); }
   var BK = 'aite-budget';
