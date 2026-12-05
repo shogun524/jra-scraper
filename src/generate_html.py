@@ -266,6 +266,44 @@ def ev_box(race_id):
     return f'<details class="evbox"><summary class="evhead">このレースのEV1.0以上 {n_ev}件</summary><div class="evcols">{"".join(parts)}</div></details>'
 
 
+# 12/5: 「買わなくていい」= 込%10%以上で、込%が人気(単勝オッズ)の見込みの0.85倍以下(value_ratio<=0.85)の馬。
+# 過去(2024 / 2025-26)の込%10%以上の馬: 単勝回収 71% / 69%(約3か月ごと8期間すべて60〜86%)、それ以外は 83% / 82%。
+# 締切(発走)15分前の判定で固定し、直前のオッズの動きで変わらないようにする(docs の _label_lock.json に残す)。
+import json as _json, datetime as _dt
+from zoneinfo import ZoneInfo as _ZI
+_LOCK_PATH = os.path.join(os.path.dirname(OUT_HTML) or ".", "_label_lock.json")
+try:
+    _LOCK = _json.load(open(_LOCK_PATH, encoding="utf-8"))
+except (OSError, ValueError):
+    _LOCK = {}
+_cut = (_dt.date.today() - _dt.timedelta(days=4)).isoformat()
+_LOCK = {k: v for k, v in _LOCK.items() if k[:10] >= _cut}
+
+
+def _skip_set(race_id, g, post_time):
+    """(買わなくていいの馬番の集合, 固定済みか)"""
+    now = _dt.datetime.now(_ZI("Asia/Tokyo"))
+    key = f"{now.date().isoformat()}_{race_id}"
+    if key in _LOCK:
+        return set(_LOCK[key]), True
+    sk = set()
+    if "value_ratio" in g.columns and "mm_win" in g.columns:
+        for _, r in g.iterrows():
+            if pd.notnull(r.get("mm_win")) and r["mm_win"] >= 0.10 and pd.notnull(r.get("value_ratio")) and r["value_ratio"] <= 0.85:
+                sk.add(int(r["umaban"]))
+    try:
+        h, m = map(int, str(post_time).split(":")[:2])
+        pt = now.replace(hour=h, minute=m, second=0, microsecond=0)
+        if now >= pt - _dt.timedelta(minutes=15) and g["mm_win"].notna().any():
+            _LOCK[key] = sorted(sk)
+            with open(_LOCK_PATH, "w", encoding="utf-8") as f:
+                _json.dump(_LOCK, f)
+            return sk, True
+    except (ValueError, TypeError, KeyError, OSError):
+        pass
+    return sk, False
+
+
 def race_card(race_id, g):
     g = g.sort_values("pred_win_rank")
     first = g.iloc[0]
@@ -274,6 +312,7 @@ def race_card(race_id, g):
     race_name = race_name if isinstance(race_name, str) and race_name.strip() else ""
     post_time = first.get("post_time")
     post_time_html = f'<span class="post-time">発走 {post_time}</span>' if isinstance(post_time, str) and post_time else ""
+    _skip, _locked = _skip_set(race_id, g, post_time)
 
     from honmei_tags import race_tags
     _tags = race_tags(g)
@@ -367,6 +406,8 @@ def race_card(race_id, g):
             hi = pd.notnull(r.get("value_ratio")) and r["value_ratio"] >= 1.15
             return f'<br><small class="mm{" mm-hi" if hi else ""}">込{v*100:.0f}%</small>'
 
+        if int(r["umaban"]) in _skip:
+            vt_html = f'<span class="vt vt-skip">{"🔒" if _locked else ""}買わなくていい</span>'
         mk_cell = mk_html or f'<span class="rk">{int(r["pred_win_rank"])}</span>'
         if pd.notnull(r.get("rule_rank")) and int(r["rule_rank"]) == 1:
             mk_cell += '<br><small class="oldmk">旧◎</small>'
@@ -688,6 +729,7 @@ html = f"""<!DOCTYPE html>
   .vt-ok {{ background: #E9F2E4; color: #4A7A2E; }}
   .vt-mid {{ background: #F0EBDD; color: #6B5F4D; }}
   .vt-bad {{ background: #F5DEDC; color: #B0433A; }}
+  .vt-skip {{ background: #D9D6CC; color: #4F4A3C; font-size: .7rem; white-space: nowrap; }}
   .rd {{ font-variant-numeric: tabular-nums; font-weight: 700; }}
   .rd-good {{ color: var(--good); }}
   .rd-bad {{ color: #B0433A; }}
@@ -812,6 +854,7 @@ html = f"""<!DOCTYPE html>
     マイナスなら過剰人気の疑い。<br>
     <b>妙味</b>: オッズ+補正モデル(単勝オッズに、市場が織り込み切れていない要素を足したもの)の1着率が、オッズの見込みの何倍か。1.15倍以上=妙味あり・1.3倍以上=妙味大・0.8倍以下=過剰人気
     (2023年〜の検証で、1.15倍以上の馬の単勝回収率84%・全馬72%。100%は超えないが、穴を選ぶ目安に)。<br>
+    <b>買わなくていい</b>: 込%10%以上で、込%が人気(単勝オッズ)の見込みの0.85倍以下の馬。来る率のわりに買われすぎで、過去の単勝回収は69〜71%(ほかの馬は82〜83%)。発走15分前の判定で固定(🔒)。<br>
     <b>期待値</b>: 込%(オッズ込みの1着率)×単勝オッズ。1.0を超えると単勝の回収率が100%を超える見込み(11/15〜。以前はAIの1着率×オッズ)。<br>
     <b>旧◎</b>: 旧AI(前の版のAI)の1位。AI買い目(本命・準)とOP単勝は旧AIで検証したルールなので、この馬が軸になる。 オッズ未取得時は「オッズ待ち」。
   </p>
