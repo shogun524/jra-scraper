@@ -147,14 +147,19 @@ function route(){ var h = location.hash.slice(1), q = {}; h.split('&').forEach(f
 function upcoming(){ var t = nowHM(); return races().filter(function(r){ return (r.dl||'') >= t; }).sort(function(a,b){ return a.dl < b.dl ? -1 : a.dl > b.dl ? 1 : 0; }); }
 function fav(R){ prep(R); var b = null; nums(R).forEach(function(n){ if (b == null || (R._p1[n]||0) > (R._p1[b]||0)) b = n; }); return b; }
 function nameOf(R, n){ var c = (R.cars || []).filter(function(x){ return x[0] == n; })[0]; return c ? c[1] : ''; }
+// 万車率(AI): 1万円以上つく目(3連単100倍以上)のAI確率の合計。競輪は過去約5万レースで実際とほぼ一致(66%と出して64〜70%)
+function manOf(R){ prep(R); var O = R._O; if (Object.keys(O).length < 20) return null; var m = 0; Object.keys(O).forEach(function(k){ if (O[k] >= 100) m += R._P[k] || 0; }); return m; }
 function card(R){ var g = grade(R), f = fav(R);
   return '<a class="sc" href="#k=' + R.k + '"><div class="h">' + (g[0] ? '<span class="gb ' + g[1] + '">' + g[0] + '</span>' : '<span class="gb">一般</span>') + '<span class="v">' + R.v + '</span></div>'
     + '<div class="b"><b>' + R.no + 'R ' + (R.dl||'') + '</b><div class="m"><span>' + (R.t || '') + '</span></div>'
+    + (manOf(R) != null ? '<div class="m"><span>万' + (CFG.unit == '馬' ? '馬券' : '車') + '率</span><b style="' + (manOf(R) >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(manOf(R), 0) + '</b></div>' : '')
     + '<div class="m"><span>AI本命 ' + sq(R, f) + '</span><b>' + pct(R._p1[f], 0) + '</b></div></div></a>'; }
 function nearest(v){ var rs = races().filter(function(x){ return x.v == v; }), t = nowHM(); return (rs.filter(function(x){ return (x.dl||'') >= t; })[0] || rs[rs.length-1] || {}).k; }
 function topPage(){
   var U = upcoming(), h = '<h2 class="sec">発走直前のレース</h2>';
   h += U.length ? '<div class="soon">' + U.slice(0, 8).map(card).join('') + '</div>' : '<div class="empty">今日のレースは終わりました</div>';
+  var MU = U.filter(function(r){ return manOf(r) != null && manOf(r) >= 0.4; }).sort(function(a,b){ return manOf(b) - manOf(a); });
+  if (MU.length) h += '<h2 class="sec">万' + (CFG.unit == '馬' ? '馬券' : '車') + 'が出やすいレース(AIの万' + (CFG.unit == '馬' ? '馬券' : '車') + '率40%以上)</h2><div class="list">' + MU.slice(0, 10).map(function(R){ return '<a class="li" href="#k=' + R.k + '&t=tool"><span class="t">' + R.dl + '</span><span class="n"><b>' + R.v + ' ' + R.no + 'R</b><small>' + (R.t || '') + '</small></span><span class="k"><b style="color:var(--red)">' + pct(manOf(R), 0) + '</b><small>万' + (CFG.unit == '馬' ? '馬券' : '車') + '率</small></span><span class="ar">›</span></a>'; }).join('') + '</div>';
   h += '<h2 class="sec">レース情報(' + md(D.date) + ')</h2><div class="grid">';
   var VS = []; races().forEach(function(r){ if (VS.indexOf(r.v) < 0) VS.push(r.v); });
   var t = nowHM();
@@ -245,11 +250,20 @@ function pOdds(R){
   }
   return h + '<p class="note">マスを押すと買い目メモに入ります(もう一度押すと外れます)。</p>'; }
 function pTool(R){
-  var T = [['rec','おすすめ'],['form','フォーメーション'],['aru','あるなし']], N = nums(R);
+  var T = [['rec','おすすめ'],['man','万' + (CFG.unit == '馬' ? '馬券' : '車') + '狙い'],['form','フォーメーション'],['aru','あるなし']], N = nums(R);
   var h = '<div class="pills" style="margin-top:14px">' + T.map(function(x){ return '<a data-tool="' + x[0] + '" class="' + (S.tool == x[0] ? 'on' : '') + '">' + x[1] + '</a>'; }).join('') + '</div>';
   var btSel = function(key){ return '<div class="sel2">券種 <select data-btsel="' + key + '">' + CFG.bts.map(function(b){ return '<option value="' + b + '"' + (S[key] == b ? ' selected' : '') + '>' + BT[b] + '</option>'; }).join('') + '</select></div>'; };
   var srt = function(a){ return a.slice().sort(function(x,y){ return x-y; }).join('-'); };
+  if (S.tool == 'man') {
+    var mp = manOf(R); prep(R);
+    if (mp == null) return h + '<div class="empty">3連単のオッズが出ると出ます</div>';
+    var big = Object.keys(R._O).filter(function(k){ return R._O[k] >= 100; }).sort(function(a,b){ return (R._P[b]||0) - (R._P[a]||0); });
+    S.manN = S.manN || 10;
+    h += '<div class="box"><div style="display:flex;justify-content:space-between;align-items:baseline"><span>AIの万' + (CFG.unit == '馬' ? '馬券' : '車') + '率</span><b style="font-size:1.3rem;' + (mp >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(mp, 0) + '</b></div><p class="note" style="padding:6px 0 0">1万円以上つく目(3連単100倍以上)のAI確率の合計。' + (CFG.unit == '車' ? '過去約5万レースで実際の万車率とほぼ一致。万車率40%以上のレースで下の10点を買うと、的中7%前後・回収77〜81%(それ以外のレースは65〜70%)。' : '') + '</p></div>';
+    h += '<div class="sel2">点数 <select id="mann">' + [5,10,15,20].map(function(c){ return '<option' + (S.manN == c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select> 点(1万円以上つく目を、AIの当たる率の高い順に)</div>';
+    return h + resBox(R, '3t', big.slice(0, S.manN)); }
   if (S.tool == 'rec') {
+    h += '<a class="btn ghost" data-act="h10" style="margin-top:0">1着率10%以上を全部頭にする</a>';
     var bt = S.recBt, ord1 = bt == '3t', H = ord1 ? '頭' : '軸';
     h += btSel('recBt') + '<div class="sel2">合成の目安 <select id="cap">' + [1.5,2,2.5,3,4,5].map(function(c){ return '<option' + (S.recCap == c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select> 倍以上 ・ 最大20点</div>';
     h += '<p class="note" style="padding-top:0">' + H + 'を選ぶと、その' + CFG.unit + (ord1 ? 'が1着' : 'を含む') + 'の目を、AIの当たる率が高い順に、合成オッズが目安を切らないところまで自動で入れます(いくつ選んでもOK)。</p>';
@@ -302,6 +316,8 @@ function bind(R){
   P.querySelectorAll('[data-head]').forEach(function(a){ a.onclick = function(){ var b = +a.dataset.head, i = S.heads.indexOf(b); if (i >= 0) S.heads.splice(i, 1); else S.heads.push(b); re(); }; });
   P.querySelectorAll('[data-f]').forEach(function(a){ a.onclick = function(){ var L = S.f[a.dataset.f], b = +a.dataset.b, i = L.indexOf(b); if (i >= 0) L.splice(i, 1); else L.push(b); re(); }; });
   P.querySelectorAll('[data-aru]').forEach(function(a){ a.onclick = function(){ S.aru[+a.dataset.b] = a.dataset.aru; re(); }; });
+  var mn = P.querySelector('#mann'); if (mn) mn.onchange = function(){ S.manN = +mn.value; re(); };
+  var h10 = P.querySelector('[data-act="h10"]'); if (h10) h10.onclick = function(){ S.heads = nums(R).filter(function(n){ return (R._p1[n]||0) >= 0.10; }); S.recBt = '3t'; re(); };
   var f0 = P.querySelector('[data-act="f0"]'); if (f0) f0.onclick = function(){ S.f = {1:[],2:[],3:[]}; re(); };
   P.querySelectorAll('[data-cell]').forEach(function(a){ a.onclick = function(){ var k = a.dataset.cell, bt = S.oddsBt;
     var i = MEMO.findIndex(function(m){ return m.k == R.k && m.bt == bt && m.t == k; }); if (i >= 0) MEMO.splice(i, 1); else MEMO.push({k:R.k, bt:bt, t:k}); saveMemo(); re(); memoBtn(); }; });
