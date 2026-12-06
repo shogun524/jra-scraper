@@ -170,7 +170,7 @@ function card(R){ var g = grade(R), f = fav(R);
   return '<a class="sc" href="#k=' + R.k + '"><div class="h">' + (g[0] ? '<span class="gb ' + g[1] + '">' + g[0] + '</span>' : '<span class="gb">一般</span>') + '<span class="v">' + R.v + '</span></div>'
     + '<div class="b"><b>' + R.no + 'R ' + (R.dl||'') + '</b><div class="m"><span>' + (R.t || '') + '</span></div>'
     + (manOf(R) != null ? '<div class="m"><span>万' + (CFG.unit == '馬' ? '馬券' : '車') + '率</span><b style="' + (manOf(R) >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(manOf(R), 0) + '</b></div>' : '')
-    + '<div class="m"><span>AI本命 ' + sq(R, f) + '</span><b>' + pct(R._p1[f], 0) + '</b></div>' + (favRisk(R) ? '<div class="m"><b style="color:' + (favRisk(R) == 2 ? '#C9362F' : '#A07000') + '">' + (favRisk(R) == 2 ? '混戦(1位も3回に1回)' : '1位やや不安') + '</b></div>' : '') + '</div></a>'; }
+    + '<div class="m"><span>AI本命 ' + sq(R, f) + '</span><b>' + pct(R._p1[f], 0) + '</b></div>' + (R.tk && R.tk.tags.length ? '<div class="m" style="flex-wrap:wrap">' + tkTags(R) + '</div>' : '') + (favRisk(R) ? '<div class="m"><b style="color:' + (favRisk(R) == 2 ? '#C9362F' : '#A07000') + '">' + (favRisk(R) == 2 ? '混戦(1位も3回に1回)' : '1位やや不安') + '</b></div>' : '') + '</div></a>'; }
 function nearest(v){ var rs = races().filter(function(x){ return x.v == v; }), t = nowHM(); return (rs.filter(function(x){ return (x.dl||'') >= t; })[0] || rs[rs.length-1] || {}).k; }
 function topPage(){
   var U = upcoming(), h = '<h2 class="sec">発走直前のレース</h2>';
@@ -194,7 +194,7 @@ function racePage(k){
   var MR = manOf(R), MW = CFG.unit == '馬' ? '万馬券率' : '万車率';
   h += '<div class="rmeta"><span class="dl"><small>締切 </small>' + (R.dl||'-') + '</span>' + (MR != null ? '<span class="chip" style="background:' + (MR >= 0.4 ? '#C9362F;color:#fff' : '#FFF1E6;color:#B4471D') + ';font-size:.9rem">' + MW + ' ' + pct(MR, 0) + '</span>' : '<span class="chip">' + MW + ' オッズ待ち</span>') + (g[0] ? '<span class="gb ' + g[1] + '">' + g[0] + '</span>' : '') + '<span class="chip">' + (R.t||'') + '</span>' + (R.mode == 'ai' ? '<span class="chip">オッズ前</span>' : '') + '</div>';
   h += favBox(R);
-  var T = [['card','出走表'],['ai','AI予想'],['odds','オッズ'],['tool','計算・おすすめ']]; if (resOrder(R)) T.push(['res','結果']);
+  var T = [['card','出走表'],['ai','AI予想']]; if (R.tk) T.push(['tk','展開']); T.push(['odds','オッズ'],['tool','計算・おすすめ']); if (resOrder(R)) T.push(['res','結果']);
   if (!T.some(function(x){ return x[0] == S.tab; })) S.tab = 'ai';
   h += '<div class="tabs">' + T.map(function(x){ return '<a data-tab="' + x[0] + '" class="' + (S.tab == x[0] ? 'on' : '') + '">' + x[1] + '</a>'; }).join('') + '</div><div id="pane">' + pane(R) + '</div>';
   h += '<button class="btn ghost" id="pnow">このレースを印刷</button>';
@@ -204,9 +204,23 @@ function racePage(k){
   document.getElementById('pnow').addEventListener('click', function(){ S.tab = 'card'; racePage(k); setTimeout(function(){ window.print(); }, 150); });
   var on = document.querySelector('.rtabs a.on'); if (on) on.scrollIntoView({inline:'center', block:'nearest'});
   bind(R); }
-function pane(R){ return S.tab == 'card' ? pCard(R) : S.tab == 'odds' ? pOdds(R) : S.tab == 'tool' ? pTool(R) : S.tab == 'res' ? pRes(R) : pAI(R); }
+function pane(R){ return S.tab == 'tk' ? pTk(R) : S.tab == 'card' ? pCard(R) : S.tab == 'odds' ? pOdds(R) : S.tab == 'tool' ? pTool(R) : S.tab == 'res' ? pRes(R) : pAI(R); }
 function v1(x, d){ return x == null ? '-' : (+x).toFixed(d == null ? 1 : d); }
 function finb(f){ f = String(f == null ? '' : f); return '<b style="' + (f == '1' ? 'color:var(--red)' : (f == '2' || f == '3') ? 'color:var(--blue)' : '') + '">' + (f || '-') + '</b>'; }
+// 展開: 予想AIとは別の「展開AI」(オッズも予想AIも使わず、脚質・決まり手・並びなどだけ)の見通しと説明
+function tkTags(R){ return ((R.tk || {}).tags || []).map(function(t){ var c = {'先行争い':'#C9362F','逃げ有利':'#1F6FB2','捲り有利':'#6A3FB0','ライン決着':'#1E8E5A','別線決着':'#A07000','混戦':'#777','先行不在':'#777'}[t] || '#777';
+  return '<span class="tag" style="background:' + c + ';color:#fff;margin-right:3px">' + t + '</span>'; }).join(''); }
+function pTk(R){ var T = R.tk; if (!T) return '<p class="note">展開の見通しはまだありません。</p>';
+  var h = '<div class="box">' + tkTags(R) + '<div style="margin-top:6px;line-height:1.75">' + T.txt.map(function(x){ return '<p style="margin:0 0 6px">' + x + '</p>'; }).join('') + '</div></div>';
+  var K = T.kim, kc = {'逃げ':'#1F6FB2','捲り':'#6A3FB0','差し':'#1E8E5A'};
+  h += '<h2 class="sec">決まり手の見込み</h2><div class="box"><div style="display:flex;height:26px;border-radius:4px;overflow:hidden">' + ['逃げ','捲り','差し'].map(function(k){ return '<div style="width:' + (K[k]*100).toFixed(1) + '%;background:' + kc[k] + ';color:#fff;font-size:.75rem;display:flex;align-items:center;justify-content:center">' + (K[k] >= .08 ? k + ' ' + pct(K[k], 0) : '') + '</div>'; }).join('') + '</div></div>';
+  h += '<h2 class="sec">ラインごと</h2><table class="t"><thead><tr><th>ライン</th><th>このラインから1着</th><th>ワンツー(1・2着独占)</th></tr></thead><tbody>';
+  T.lines.forEach(function(L){ h += '<tr><td>' + L.cars.map(function(c){ return sq(R, c); }).join('<small style="margin:0 1px">-</small>') + '</td><td' + (L.win >= .4 ? ' style="font-weight:700"' : '') + '>' + pct(L.win, 0) + '</td><td>' + (L.cars.length >= 2 ? pct(L.one2, 0) : '-') + '</td></tr>'; });
+  h += '</tbody></table>';
+  h += '<h2 class="sec">ありそうな勝ち方</h2><table class="t"><thead><tr><th>選手</th><th>勝ち方</th><th>確率</th></tr></thead><tbody>';
+  T.sc.forEach(function(x){ h += '<tr><td style="text-align:left">' + sq(R, x[0]) + ' ' + nameOf(R, x[0]) + '</td><td>' + x[1] + '</td><td>' + pct(x[2], 0) + '</td></tr>'; });
+  h += '</tbody></table><p class="note">「展開」は予想AIとは別の展開専用のAIです。オッズも予想AIも使わず、出走表の脚質・決まり手の回数・競走得点・並び・今場所の成績だけで、誰がどの決まり手で勝ちそうか、どのラインが1・2着を取りそうかを出しています。2026年のレース(学習に使っていない年)で、予想した確率と実際の割合がほぼ一致することを確かめています(例: 逃げの見込み57%→実際62%、ワンツー70%→実際70%)。文章はその数字から自動で作っています。</p>';
+  return h; }
 function pCard(R){
   var E = R.ent || [];
   if (!E.length) { var h0 = '<table class="t"><thead><tr><th>番</th><th>名前</th><th></th></tr></thead><tbody>'; (R.cars || []).forEach(function(c){ h0 += '<tr>' + wk(R, c[0]) + '<td class="rc"><b>' + c[1] + '</b></td><td>' + (c[2]||'') + '</td></tr>'; }); return h0 + '</tbody></table>'; }
