@@ -153,12 +153,18 @@ function upcoming(){ var t = nowHM(); return races().filter(function(r){ return 
 function fav(R){ prep(R); var b = null; nums(R).forEach(function(n){ if (b == null || (R._p1[n]||0) > (R._p1[b]||0)) b = n; }); return b; }
 function nameOf(R, n){ var c = (R.cars || []).filter(function(x){ return x[0] == n; })[0]; return c ? c[1] : ''; }
 // 万車率(AI): 1万円以上つく目(3連単100倍以上)のAI確率の合計。競輪は過去約5万レースで実際とほぼ一致(66%と出して64〜70%)
+// 競輪: 1着率1位が来なさそうかの目印(AIの数字だけ)。2=来ないかも(過去の1位の1着率31〜32%) 1=注意(36%) 0=なし(58%)。ふだんの1位は49%
+function favRisk(R){ if (CFG.unit != '車') return 0; prep(R); var N = nums(R).slice().sort(function(a,b){ return (R._p1[b]||0)-(R._p1[a]||0); }); if (N.length < 2) return 0;
+  var t = R._p1[N[0]]||0, g = t - (R._p1[N[1]]||0), cv = (R._t2[N[0]]||0) > 0 ? t / R._t2[N[0]] : 1;
+  return (t < .30 || g <= .05 || cv < .55) ? 2 : (t < .40 || g <= .10 || cv < .60) ? 1 : 0; }
+function favBox(R){ var r = favRisk(R); if (!r) return ''; var f = fav(R);
+  return '<div class="box" style="border-left:4px solid ' + (r == 2 ? '#C9362F' : '#E0A100') + '"><b style="color:' + (r == 2 ? '#C9362F' : '#A07000') + '">1着率1位の ' + sq(R, f) + ' ' + (r == 2 ? 'は来ないかも' : 'に注意') + '</b><p class="note" style="padding:4px 0 0">' + (r == 2 ? '1位の1着率が30%未満・2位との差が5%以内などのとき。過去約5万レースで、この目印の1位が1着に来たのは31〜32%(ふだんの1位は約5割)。' : '1位の1着率が40%未満・2位との差が10%以内などのとき。過去、この目印の1位が1着に来たのは約36%(ふだんの1位は約5割)。') + '</p></div>'; }
 function manOf(R){ prep(R); var O = R._O; if (Object.keys(O).length < 20) return null; var m = 0; Object.keys(O).forEach(function(k){ if (O[k] >= 100) m += R._P[k] || 0; }); return m; }
 function card(R){ var g = grade(R), f = fav(R);
   return '<a class="sc" href="#k=' + R.k + '"><div class="h">' + (g[0] ? '<span class="gb ' + g[1] + '">' + g[0] + '</span>' : '<span class="gb">一般</span>') + '<span class="v">' + R.v + '</span></div>'
     + '<div class="b"><b>' + R.no + 'R ' + (R.dl||'') + '</b><div class="m"><span>' + (R.t || '') + '</span></div>'
     + (manOf(R) != null ? '<div class="m"><span>万' + (CFG.unit == '馬' ? '馬券' : '車') + '率</span><b style="' + (manOf(R) >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(manOf(R), 0) + '</b></div>' : '')
-    + '<div class="m"><span>AI本命 ' + sq(R, f) + '</span><b>' + pct(R._p1[f], 0) + '</b></div></div></a>'; }
+    + '<div class="m"><span>AI本命 ' + sq(R, f) + '</span><b>' + pct(R._p1[f], 0) + '</b></div>' + (favRisk(R) ? '<div class="m"><b style="color:' + (favRisk(R) == 2 ? '#C9362F' : '#A07000') + '">' + (favRisk(R) == 2 ? '1位来ないかも' : '1位注意') + '</b></div>' : '') + '</div></a>'; }
 function nearest(v){ var rs = races().filter(function(x){ return x.v == v; }), t = nowHM(); return (rs.filter(function(x){ return (x.dl||'') >= t; })[0] || rs[rs.length-1] || {}).k; }
 function topPage(){
   var U = upcoming(), h = '<h2 class="sec">発走直前のレース</h2>';
@@ -181,6 +187,7 @@ function racePage(k){
   var g = grade(R);
   var MR = manOf(R), MW = CFG.unit == '馬' ? '万馬券率' : '万車率';
   h += '<div class="rmeta"><span class="dl"><small>締切 </small>' + (R.dl||'-') + '</span>' + (MR != null ? '<span class="chip" style="background:' + (MR >= 0.4 ? '#C9362F;color:#fff' : '#FFF1E6;color:#B4471D') + ';font-size:.9rem">' + MW + ' ' + pct(MR, 0) + '</span>' : '<span class="chip">' + MW + ' オッズ待ち</span>') + (g[0] ? '<span class="gb ' + g[1] + '">' + g[0] + '</span>' : '') + '<span class="chip">' + (R.t||'') + '</span>' + (R.mode == 'ai' ? '<span class="chip">オッズ前</span>' : '') + '</div>';
+  h += favBox(R);
   var T = [['card','出走表'],['ai','AI予想'],['odds','オッズ'],['tool','計算・おすすめ']]; if (resOrder(R)) T.push(['res','結果']);
   if (!T.some(function(x){ return x[0] == S.tab; })) S.tab = 'ai';
   h += '<div class="tabs">' + T.map(function(x){ return '<a data-tab="' + x[0] + '" class="' + (S.tab == x[0] ? 'on' : '') + '">' + x[1] + '</a>'; }).join('') + '</div><div id="pane">' + pane(R) + '</div>';
@@ -272,7 +279,7 @@ function pTool(R){
     h += '<div class="sel2">点数 <select id="mann">' + [5,10,15,20].map(function(c){ return '<option' + (S.manN == c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select> 点(1万円以上つく目を、AIの当たる率の高い順に)</div>';
     return h + resBox(R, '3t', big.slice(0, S.manN)); }
   if (S.tool == 'rec') {
-    h += '<a class="btn ghost" data-act="h10" style="margin-top:0">1着率10%以上を全部頭にする</a>';
+    h += '<a class="btn ghost" data-act="h10" style="margin-top:0">1着率' + (CFG.unit == '車' ? 15 : 10) + '%以上を全部頭にする</a>';
     var bt = S.recBt, ord1 = bt == '3t', H = ord1 ? '頭' : '軸';
     h += btSel('recBt') + '<div class="sel2">合成の目安 <select id="cap">' + [1.5,2,2.5,3,4,5].map(function(c){ return '<option' + (S.recCap == c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select> 倍以上 ・ 最大20点</div>';
     h += '<p class="note" style="padding-top:0">' + H + 'を選ぶと、その' + CFG.unit + (ord1 ? 'が1着' : 'を含む') + 'の目を、AIの当たる率が高い順に、合成オッズが目安を切らないところまで自動で入れます(いくつ選んでもOK)。</p>';
@@ -348,7 +355,7 @@ function bind(R){
   P.querySelectorAll('[data-f]').forEach(function(a){ a.onclick = function(){ var L = S.f[a.dataset.f], b = +a.dataset.b, i = L.indexOf(b); if (i >= 0) L.splice(i, 1); else L.push(b); re(); }; });
   P.querySelectorAll('[data-aru]').forEach(function(a){ a.onclick = function(){ S.aru[+a.dataset.b] = a.dataset.aru; re(); }; });
   var mn = P.querySelector('#mann'); if (mn) mn.onchange = function(){ S.manN = +mn.value; re(); };
-  var h10 = P.querySelector('[data-act="h10"]'); if (h10) h10.onclick = function(){ S.heads = nums(R).filter(function(n){ return (R._p1[n]||0) >= 0.10; }); S.recBt = '3t'; re(); };
+  var h10 = P.querySelector('[data-act="h10"]'); if (h10) h10.onclick = function(){ S.heads = nums(R).filter(function(n){ return (R._p1[n]||0) >= (CFG.unit == '車' ? 0.15 : 0.10); }); S.recBt = '3t'; re(); };
   var f0 = P.querySelector('[data-act="f0"]'); if (f0) f0.onclick = function(){ S.f = {1:[],2:[],3:[]}; re(); };
   P.querySelectorAll('[data-cell]').forEach(function(a){ a.onclick = function(){ var k = a.dataset.cell, bt = S.oddsBt;
     var i = MEMO.findIndex(function(m){ return m.k == R.k && m.bt == bt && m.t == k; }); if (i >= 0) MEMO.splice(i, 1); else MEMO.push({k:R.k, bt:bt, t:k}); saveMemo(); re(); memoBtn(); }; });
