@@ -87,6 +87,7 @@
   .sel2 { margin:0 16px 10px; display:flex; gap:8px; align-items:center; font-size:.85rem; flex-wrap:wrap; }
   .sel2 select { font-family:inherit; font-size:.9rem; padding:6px 8px; border-radius:6px; border:1px solid var(--line); background:#fff; }
   .old { display:block; margin:14px 16px; text-align:center; color:var(--blue); font-weight:700; font-size:.9rem; }
+  .tag { display:inline-block; font-size:.66rem; padding:1px 5px; border-radius:3px; vertical-align:middle; font-weight:700; }
   .pr { background:#fff; margin:10px 0; border-top:2px solid var(--ink); } .prh { padding:6px 8px; font-size:.85rem; } .prh span { margin-left:8px; color:#4B5260; }
   table.pt td, table.pt th { padding:4px 3px; font-size:.78rem; }
   @media print { .noprint { display:none !important; } .pr { break-inside:avoid; margin:4px 0; } table.pt td, table.pt th { font-size:10px; padding:2px; } header.top .gnav, .memo, .tabs, .rtabs, .pills, .btn, .old, #vsel, .sheet { display:none !important; } body { background:#fff; } main { max-width:none; padding:0; }
@@ -154,17 +155,22 @@ function fav(R){ prep(R); var b = null; nums(R).forEach(function(n){ if (b == nu
 function nameOf(R, n){ var c = (R.cars || []).filter(function(x){ return x[0] == n; })[0]; return c ? c[1] : ''; }
 // 万車率(AI): 1万円以上つく目(3連単100倍以上)のAI確率の合計。競輪は過去約5万レースで実際とほぼ一致(66%と出して64〜70%)
 // 競輪: 1着率1位が来なさそうかの目印(AIの数字だけ)。2=来ないかも(過去の1位の1着率31〜32%) 1=注意(36%) 0=なし(58%)。ふだんの1位は49%
+// 競輪: 来ない選手の目印(AIの数字だけ。過去約5万レース・2025/2026で確認)
+//   消し: 3着内率10%未満 → 実際の3着内5%前後・1着0.5%  /  1着なし: 1着率2%未満 → 実際の1着1%未満
+function kesi(R, n){ if (CFG.unit != '車') return ''; prep(R); var t3 = R._t3[n]||0, w = R._p1[n]||0;
+  if (t3 < .10) return '<span class="tag" style="background:#555;color:#fff">消し</span>';
+  if (w < .02) return '<span class="tag" style="background:#999;color:#fff">1着なし</span>'; return ''; }
 function favRisk(R){ if (CFG.unit != '車') return 0; prep(R); var N = nums(R).slice().sort(function(a,b){ return (R._p1[b]||0)-(R._p1[a]||0); }); if (N.length < 2) return 0;
   var t = R._p1[N[0]]||0, g = t - (R._p1[N[1]]||0), cv = (R._t2[N[0]]||0) > 0 ? t / R._t2[N[0]] : 1;
   return (t < .30 || g <= .05 || cv < .55) ? 2 : (t < .40 || g <= .10 || cv < .60) ? 1 : 0; }
 function favBox(R){ var r = favRisk(R); if (!r) return ''; var f = fav(R);
-  return '<div class="box" style="border-left:4px solid ' + (r == 2 ? '#C9362F' : '#E0A100') + '"><b style="color:' + (r == 2 ? '#C9362F' : '#A07000') + '">1着率1位の ' + sq(R, f) + ' ' + (r == 2 ? 'は来ないかも' : 'に注意') + '</b><p class="note" style="padding:4px 0 0">' + (r == 2 ? '1位の1着率が30%未満・2位との差が5%以内などのとき。過去約5万レースで、この目印の1位が1着に来たのは31〜32%(ふだんの1位は約5割)。' : '1位の1着率が40%未満・2位との差が10%以内などのとき。過去、この目印の1位が1着に来たのは約36%(ふだんの1位は約5割)。') + '</p></div>'; }
+  return '<div class="box" style="border-left:4px solid ' + (r == 2 ? '#C9362F' : '#E0A100') + '"><b style="color:' + (r == 2 ? '#C9362F' : '#A07000') + '">1着率1位の ' + sq(R, f) + ' ' + (r == 2 ? 'は1着3回に1回(混戦)' : 'はやや不安') + '</b><p class="note" style="padding:4px 0 0">' + (r == 2 ? '1位の1着率が30%未満・2位との差が5%以内などのとき。過去約5万レースで、この目印の1位が1着に来たのは31〜32%(ふだんの1位は約5割)。' : '1位の1着率が40%未満・2位との差が10%以内などのとき。過去、この目印の1位が1着に来たのは約36%(ふだんの1位は約5割)。') + '</p></div>'; }
 function manOf(R){ prep(R); var O = R._O; if (Object.keys(O).length < 20) return null; var m = 0; Object.keys(O).forEach(function(k){ if (O[k] >= 100) m += R._P[k] || 0; }); return m; }
 function card(R){ var g = grade(R), f = fav(R);
   return '<a class="sc" href="#k=' + R.k + '"><div class="h">' + (g[0] ? '<span class="gb ' + g[1] + '">' + g[0] + '</span>' : '<span class="gb">一般</span>') + '<span class="v">' + R.v + '</span></div>'
     + '<div class="b"><b>' + R.no + 'R ' + (R.dl||'') + '</b><div class="m"><span>' + (R.t || '') + '</span></div>'
     + (manOf(R) != null ? '<div class="m"><span>万' + (CFG.unit == '馬' ? '馬券' : '車') + '率</span><b style="' + (manOf(R) >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(manOf(R), 0) + '</b></div>' : '')
-    + '<div class="m"><span>AI本命 ' + sq(R, f) + '</span><b>' + pct(R._p1[f], 0) + '</b></div>' + (favRisk(R) ? '<div class="m"><b style="color:' + (favRisk(R) == 2 ? '#C9362F' : '#A07000') + '">' + (favRisk(R) == 2 ? '1位来ないかも' : '1位注意') + '</b></div>' : '') + '</div></a>'; }
+    + '<div class="m"><span>AI本命 ' + sq(R, f) + '</span><b>' + pct(R._p1[f], 0) + '</b></div>' + (favRisk(R) ? '<div class="m"><b style="color:' + (favRisk(R) == 2 ? '#C9362F' : '#A07000') + '">' + (favRisk(R) == 2 ? '混戦(1位も3回に1回)' : '1位やや不安') + '</b></div>' : '') + '</div></a>'; }
 function nearest(v){ var rs = races().filter(function(x){ return x.v == v; }), t = nowHM(); return (rs.filter(function(x){ return (x.dl||'') >= t; })[0] || rs[rs.length-1] || {}).k; }
 function topPage(){
   var U = upcoming(), h = '<h2 class="sec">発走直前のレース</h2>';
@@ -236,10 +242,10 @@ function pAI(R){
   var N = nums(R), ord = N.slice().sort(function(a,b){ return (R._p1[b]||0)-(R._p1[a]||0); }), MK = ['◎','○','▲','△','×'], mk = {}; ord.forEach(function(n, i){ mk[n] = MK[i] || ''; });
   var h = '<table class="t" style="margin-top:12px"><colgroup><col style="width:34px"><col style="width:24px"><col><col style="width:80px"><col style="width:54px"><col style="width:50px"></colgroup><thead><tr><th>' + (CFG.unit == '馬' ? '馬番' : '車番') + '</th><th>印</th><th>' + (CFG.unit == '馬' ? '馬名' : '選手') + '</th><th>1着率</th><th>2-3着</th><th>3着内</th></tr></thead><tbody>';
   N.forEach(function(n){ var w = R._p1[n]||0, t3 = R._t3[n]||0;
-    h += '<tr>' + wk(R, n) + '<td style="font-weight:800">' + mk[n] + '</td><td class="rc"><b>' + nameOf(R, n) + '</b></td><td class="pc"><b>' + pct(w) + '</b><div class="bar"><i style="width:' + Math.round(w*100) + '%"></i></div></td><td><b>' + pct(Math.max(0, t3 - w), 0) + '</b></td><td>' + pct(t3, 0) + '</td></tr>'; });
+    h += '<tr>' + wk(R, n) + '<td style="font-weight:800">' + mk[n] + '</td><td class="rc"><b>' + nameOf(R, n) + '</b> ' + kesi(R, n) + '</td><td class="pc"><b>' + pct(w) + '</b><div class="bar"><i style="width:' + Math.round(w*100) + '%"></i></div></td><td><b>' + pct(Math.max(0, t3 - w), 0) + '</b></td><td>' + pct(t3, 0) + '</td></tr>'; });
   var MR2 = manOf(R);
   if (MR2 != null) h += '<div class="box"><div style="display:flex;justify-content:space-between;align-items:baseline"><span>' + (CFG.unit == '馬' ? '万馬券率' : '万車率') + '(3連単1万円以上)</span><b style="font-size:1.3rem;' + (MR2 >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(MR2, 0) + '</b></div><a class="old" style="margin:6px 0 0;text-align:left" data-gotool="man">' + (CFG.unit == '馬' ? '万馬券' : '万車') + '狙いの買い目を見る ›</a></div>';
-  return h + '</tbody></table><p class="note">1着率はAIの予想(' + (R.mode == 'odds' ? 'オッズとAIの合成' : 'オッズが出る前なのでAIだけ') + ')。2-3着は2着か3着に来る確率、3着内は3着以内に来る確率。</p>'; }
+  return h + '</tbody></table><p class="note">1着率はAIの予想(' + (R.mode == 'odds' ? 'オッズとAIの合成' : 'オッズが出る前なのでAIだけ') + ')。2-3着は2着か3着に来る確率、3着内は3着以内に来る確率。' + (CFG.unit == '車' ? '<br><b>消し</b>: 3着内率10%未満(過去約5万レースで実際の3着内は5%前後、1着は0.5%)。<b>1着なし</b>: 1着率2%未満(実際の1着は1%未満。2・3着はある)。' : '') + '</p>'; }
 function pOdds(R){
   var bts = CFG.bts.filter(function(b){ return hasOdds(R, b); });
   var h = '<div class="pills" style="margin-top:14px">' + CFG.bts.map(function(b){ return '<a data-obt="' + b + '" class="' + (S.oddsBt == b ? 'on' : '') + '">' + BT[b] + '</a>'; }).join('') + '</div>';
