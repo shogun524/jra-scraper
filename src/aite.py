@@ -102,6 +102,16 @@ def write(pred_csv, site):
         page = f.read()
     with open(os.path.join(site, "aite.html"), "w", encoding="utf-8") as f:
         f.write(page.replace("__COLORS__", "{}"))
+    # 12/6: ボートと同じ作りの新しいページ(new.html)。aite_data.json を読んで動く(枠の色はレースごとの col)
+    try:
+        with open(os.path.join(HERE, "ui_page.html"), encoding="utf-8") as f:
+            tpl = f.read()
+        cfg = dict(name="JRA AI", unit="馬", old="index.html", rate={"3t": 0.725, "3f": 0.75, "2f": 0.775, "wide": 0.775},
+                   bts=["3t", "3f", "2f", "wide"], colors={})
+        with open(os.path.join(site, "new.html"), "w", encoding="utf-8") as f:
+            f.write(tpl.replace("/*CFG*/null", json.dumps(cfg, ensure_ascii=False)))
+    except OSError as e:
+        print(f"[WARN] new.html: {e}")
     print(f"[INFO] AI相手選び: {len(data['races'])}レース(3連単オッズあり {sum(1 for r in data['races'] if r['mode'] == 'odds')})")
 
 
