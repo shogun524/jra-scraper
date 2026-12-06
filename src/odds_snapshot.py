@@ -298,7 +298,10 @@ def main():
                 rows.append((ts, rid, bet, f"{a}-{b}", lo, hi, pop))
             time.sleep(0.4)
         mtp = minutes_to_post(pt.get(rid), now)
-        if mtp is not None and mtp <= TRI_WINDOW_MIN:
+        # 12/6: 発走60分前からは毎回、それより前(前売り)も20分に1回は3連複・3連単を取る(新しいページのオッズ表・合成オッズ用)
+        _ep = (tan_latest.get(rid) or {}).get("ep") or 0
+        _stale = time.time() - _ep > 1200
+        if mtp is not None and mtp > -5 and (mtp <= TRI_WINDOW_MIN or _stale):
             try:
                 raw = http_get(ODDS_API.format(race_id=rid, type=TRI_TYPE),
                                referer=f"https://race.netkeiba.com/odds/index.html?type=b{TRI_TYPE}&race_id={rid}")
@@ -323,7 +326,7 @@ def main():
                         f.write(f"--- {ts} {rid} 解析{len(tan)}組\n{raw[:6000]}\n")
                     tan_raw_saved = True
                 if tan:
-                    tan_latest[rid] = {"ts": ts, "odds": {f"{a}-{b}-{c}": o for (a, b, c), o in tan.items()}}
+                    tan_latest[rid] = {"ts": ts, "ep": time.time(), "odds": {f"{a}-{b}-{c}": o for (a, b, c), o in tan.items()}}
                     log(f"  [{rid}] 3連単 {len(tan)}組")
             except Exception as e:
                 log(f"  [{rid}] 3連単オッズ取得失敗: {e}")
