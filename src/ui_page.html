@@ -52,7 +52,7 @@
   table.t { width:100%; border-collapse:collapse; background:#fff; table-layout:fixed; }
   table.t th { font-size:.72rem; color:var(--sub); font-weight:700; padding:8px 3px; border-bottom:1px solid var(--line); text-align:center; }
   table.t td { padding:9px 3px; border-bottom:1px solid var(--line); text-align:center; font-size:.88rem; }
-  table.t td small { color:var(--sub); font-size:.7rem; }
+  table.t td small { color:var(--sub); font-size:.7rem; display:block; }
   td.wk { font-weight:800; font-size:1rem; padding:0 !important; }
   td.rc { text-align:left !important; padding-left:8px !important; } td.rc b { font-size:.95rem; display:block; } td.rc small { display:block; }
   .bar { height:8px; background:#E7EAEE; border-radius:4px; overflow:hidden; margin-top:4px; } .bar i { display:block; height:100%; background:var(--ink); border-radius:4px; }
@@ -180,10 +180,39 @@ function racePage(k){
   var on = document.querySelector('.rtabs a.on'); if (on) on.scrollIntoView({inline:'center', block:'nearest'});
   bind(R); }
 function pane(R){ return S.tab == 'card' ? pCard(R) : S.tab == 'odds' ? pOdds(R) : S.tab == 'tool' ? pTool(R) : S.tab == 'res' ? pRes(R) : pAI(R); }
+function v1(x, d){ return x == null ? '-' : (+x).toFixed(d == null ? 1 : d); }
+function finb(f){ f = String(f == null ? '' : f); return '<b style="' + (f == '1' ? 'color:var(--red)' : (f == '2' || f == '3') ? 'color:var(--blue)' : '') + '">' + (f || '-') + '</b>'; }
 function pCard(R){
-  var h = '<table class="t"><colgroup><col style="width:34px"><col><col style="width:90px"></colgroup><thead><tr><th>' + (CFG.unit == '馬' ? '馬番' : '車番') + '</th><th>' + (CFG.unit == '馬' ? '馬名' : '選手') + '</th><th>' + (CFG.unit == '馬' ? '騎手' : '級班') + '</th></tr></thead><tbody>';
-  (R.cars || []).forEach(function(c){ h += '<tr>' + wk(R, c[0]) + '<td class="rc"><b>' + c[1] + '</b></td><td>' + (c[2] || '') + '</td></tr>'; });
-  return h + '</tbody></table><p class="note">成績・ライン・印などのくわしい出走表は「いつものページ」にあります。</p>'; }
+  var E = R.ent || [];
+  if (!E.length) { var h0 = '<table class="t"><thead><tr><th>番</th><th>名前</th><th></th></tr></thead><tbody>'; (R.cars || []).forEach(function(c){ h0 += '<tr>' + wk(R, c[0]) + '<td class="rc"><b>' + c[1] + '</b></td><td>' + (c[2]||'') + '</td></tr>'; }); return h0 + '</tbody></table>'; }
+  var h = '';
+  if (CFG.unit == '車') {
+    if (R.nr && R.nr.length) h += '<div class="box"><h3 style="font-size:.85rem">並び</h3><div style="display:flex;gap:10px;flex-wrap:wrap">' + R.nr.map(function(g){ return '<span style="display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:6px">' + g.map(function(c){ return sq(R, c); }).join('') + '</span>'; }).join('') + '</div></div>';
+    var rc = function(L, lab){ return '<div style="font-size:.66rem;color:#888">' + lab + '</div><div style="display:flex;gap:3px;justify-content:center">' + (L && L.length ? L.map(function(x){ return '<span style="display:inline-block;min-width:18px;line-height:1.15"><small style="display:block;font-size:.6rem;color:#999">' + x[0] + '</small>' + finb(x[1]) + '</span>'; }).join('') : '<small>-</small>') + '</div>'; };
+    h += '<div class="og"><table class="t" style="min-width:760px"><colgroup><col style="width:32px"><col style="width:30px"><col style="width:150px"><col style="width:52px"><col style="width:96px"><col style="width:96px"><col style="width:96px"><col style="width:92px"><col></colgroup>'
+      + '<thead><tr><th>車</th><th>記者</th><th>選手</th><th>得点</th><th>今場所</th><th>前場所</th><th>前々場所</th><th>通算</th><th>コメント</th></tr></thead><tbody>';
+    E.forEach(function(e){ var nm = nameOf(R, e.c), cls = ((R.cars || []).filter(function(c){ return c[0] == e.c; })[0] || [])[2] || '';
+      h += '<tr>' + wk(R, e.c) + '<td style="font-weight:800">' + (e.mk || '') + '</td><td class="rc"><b>' + nm + '</b><small><b style="display:inline;font-size:.72rem">' + cls + '</b> ' + e.tac + ' ・ ' + e.pos + '</small><small>' + [e.pref, e.age ? e.age + '歳' : '', e.per ? e.per + '期' : ''].filter(Boolean).join(' ') + ' ・ ギア' + v1(e.gear, 2) + '</small></td>'
+        + '<td><b>' + v1(e.sc, 2) + '</b></td><td>' + rc(e.now, '') + '</td><td>' + rc(e.prev, e.pv || '') + '</td><td>' + rc(e.prev2, e.pv2 || '') + '</td>'
+        + '<td><small>' + e.fin.join('-') + '</small><small>勝' + v1(e.wr) + ' 3連' + v1(e.r3) + ' B' + v1(e.b, 0) + '</small>' + (e.cr && e.cr[0] ? '<small>当地 ' + e.cr[0] + '走' + (e.cr[1] || 0) + '勝</small>' : '') + '</td>'
+        + '<td style="text-align:left;font-size:.75rem;color:#4B5260">' + (e.cm || '') + '</td></tr>'; });
+    h += '</tbody></table></div><p class="note">表は横にスクロールできます。今場所・前場所・前々場所は各レースの種別と着順(赤=1着、青=2・3着)。通算は1着-2着-3着-着外。</p>';
+  } else {
+    var I = R.info || {};
+    h += '<div class="rmeta" style="padding-top:10px">' + [I.surf, I.dist ? I.dist + 'm' : '', I.baba, I.n ? I.n + '頭' : ''].filter(Boolean).map(function(x){ return '<span class="chip">' + x + '</span>'; }).join('') + '</div>';
+    h += '<div class="og"><table class="t" style="min-width:700px"><colgroup><col style="width:34px"><col style="width:28px"><col style="width:150px"><col style="width:64px"><col style="width:62px"><col style="width:66px"><col style="width:76px"><col style="width:84px"><col style="width:56px"><col style="width:52px"></colgroup>'
+      + '<thead><tr><th>馬番</th><th>印</th><th>馬名</th><th>馬体重</th><th>単勝<br>人気</th><th>前走<br>前々走</th><th>近5走<br>平均着/複勝率</th><th>通算<br>勝率/複勝率</th><th>距離<br>複勝率</th><th>間隔</th></tr></thead><tbody>';
+    E.forEach(function(e){ var c = (R.cars || []).filter(function(x){ return x[0] == e.c; })[0] || [];
+      h += '<tr>' + wk(R, e.c) + '<td style="font-weight:800">' + (e.mk || '') + '</td><td class="rc"><b>' + (c[1] || '') + '</b><small>' + e.sa + ' ' + v1(e.kg) + 'kg ・ ' + (c[2] || '') + '</small><small>騎手勝率 ' + pct(e.jw, 0) + '</small></td>'
+        + '<td>' + v1(e.hw, 0) + '<small>' + (e.hd == null ? '' : '(' + (e.hd > 0 ? '+' : '') + e.hd + ')') + '</small></td>'
+        + '<td><b>' + v1(e.od) + '</b><small>' + (e.pop ? e.pop + '番人気' : '') + '</small></td>'
+        + '<td>' + finb(e.l1 == null ? '' : e.l1) + '<small>' + (e.l2 == null ? '-' : e.l2 + '着') + '</small></td>'
+        + '<td>' + v1(e.r5) + '<small>' + pct(e.r5t, 0) + '</small></td>'
+        + '<td>' + (e.cs != null ? e.cs + '戦' : '-') + '<small>' + pct(e.cw, 0) + ' / ' + pct(e.ct, 0) + '</small></td>'
+        + '<td>' + pct(e.da, 0) + '</td><td>' + (e.ds != null ? e.ds + '日' : '-') + '</td></tr>'; });
+    h += '</tbody></table></div><p class="note">表は横にスクロールできます。単勝オッズは取得時点。前走の赤=1着、青=2・3着。距離複勝率は同じくらいの距離での3着内率。間隔は前走からの日数。</p>';
+  }
+  return h; }
 function pAI(R){
   var N = nums(R), ord = N.slice().sort(function(a,b){ return (R._p1[b]||0)-(R._p1[a]||0); }), MK = ['◎','○','▲','△','×'], mk = {}; ord.forEach(function(n, i){ mk[n] = MK[i] || ''; });
   var h = '<table class="t" style="margin-top:12px"><colgroup><col style="width:34px"><col style="width:24px"><col><col style="width:80px"><col style="width:54px"><col style="width:50px"></colgroup><thead><tr><th>' + (CFG.unit == '馬' ? '馬番' : '車番') + '</th><th>印</th><th>' + (CFG.unit == '馬' ? '馬名' : '選手') + '</th><th>1着率</th><th>2-3着</th><th>3着内</th></tr></thead><tbody>';

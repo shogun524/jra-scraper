@@ -20,6 +20,29 @@ WAKU_COLORS = {1: ("#FFFFFF", "#2A2118"), 2: ("#1A1A1A", "#FFFFFF"), 3: ("#D0342
 TRACK_NAMES = {"01": "札幌", "02": "函館", "03": "福島", "04": "新潟", "05": "東京", "06": "中山", "07": "中京", "08": "京都", "09": "阪神", "10": "小倉"}
 
 
+def _v(x, nd=1):
+    try:
+        f = float(x)
+        return None if f != f else round(f, nd)
+    except (TypeError, ValueError):
+        return None
+
+
+def _ent(r):
+    """新しいページの出走表用: 1頭分"""
+    sx = {"牡": "牡", "牝": "牝", "セ": "セ"}.get(str(r.get("sex") or ""), str(r.get("sex") or ""))
+    return dict(c=int(r["umaban"]), w=_v(r.get("waku"), 0), sa=f'{sx}{int(r["age"]) if _v(r.get("age")) else ""}', kg=_v(r.get("weight_carry")),
+                hw=_v(r.get("horse_weight"), 0), hd=_v(r.get("weight_diff"), 0), od=_v(r.get("odds_win")), pop=_v(r.get("market_rank"), 0),
+                l1=_v(r.get("last_race_finish"), 0), l2=_v(r.get("prev2_finish"), 0), r5=_v(r.get("recent5_avg_finish")), r5t=_v(r.get("recent5_top3rate"), 2),
+                cs=_v(r.get("career_starts"), 0), cw=_v(r.get("career_winrate"), 3), ct=_v(r.get("career_top3rate"), 3), da=_v(r.get("dist_aptitude_top3rate"), 3),
+                ds=_v(r.get("days_since_last"), 0), jw=_v(r.get("jockey_winrate"), 3), mk=str(r.get("mark") or "") if str(r.get("mark") or "") != "nan" else "")
+
+
+def _info(r):
+    return dict(dist=_v(r.get("distance"), 0), surf=str(r.get("surface") or ""), baba=str(r.get("baba") or "") if str(r.get("baba")) != "nan" else "",
+                cls=str(r.get("race_class") or ""), n=_v(r.get("field_size"), 0), name=str(r.get("race_name") or ""))
+
+
 def build_data(df, tan, today, res=None, extra=None):
     races = []
     tracks = sorted(df["track_code"].astype(str).str.zfill(2).unique())
@@ -47,6 +70,7 @@ def build_data(df, tan, today, res=None, extra=None):
             o3f=((extra or {}).get("trio") or {}).get(str(rid), {}), ou=((extra or {}).get("uren") or {}).get(str(rid), {}),
             ow=((extra or {}).get("wide") or {}).get(str(rid), {}),
             cars=[[int(r["umaban"]), str(r.get("horse") or ""), str(r.get("jockey") or "")] for _, r in g.iterrows()],
+            ent=[_ent(r) for _, r in g.iterrows()], info=_info(g.iloc[0]),
             col={str(int(r["umaban"])): WAKU_COLORS.get(int(r["waku"]) if pd.notnull(r.get("waku")) else 0, ("#888", "#fff")) for _, r in g.iterrows()},
             j=j))
     races.sort(key=lambda r: (r["vi"], r["no"]))
