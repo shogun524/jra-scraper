@@ -87,13 +87,15 @@
   .sel2 { margin:0 16px 10px; display:flex; gap:8px; align-items:center; font-size:.85rem; flex-wrap:wrap; }
   .sel2 select { font-family:inherit; font-size:.9rem; padding:6px 8px; border-radius:6px; border:1px solid var(--line); background:#fff; }
   .old { display:block; margin:14px 16px; text-align:center; color:var(--blue); font-weight:700; font-size:.9rem; }
-  @media print { header.top .gnav, .memo, .tabs, .rtabs, .pills, .btn, .old, #vsel, .sheet { display:none !important; } body { background:#fff; } main { max-width:none; padding:0; }
+  .pr { background:#fff; margin:10px 0; border-top:2px solid var(--ink); } .prh { padding:6px 8px; font-size:.85rem; } .prh span { margin-left:8px; color:#4B5260; }
+  table.pt td, table.pt th { padding:4px 3px; font-size:.78rem; }
+  @media print { .noprint { display:none !important; } .pr { break-inside:avoid; margin:4px 0; } table.pt td, table.pt th { font-size:10px; padding:2px; } header.top .gnav, .memo, .tabs, .rtabs, .pills, .btn, .old, #vsel, .sheet { display:none !important; } body { background:#fff; } main { max-width:none; padding:0; }
     header.top { position:static; border:0; } .og { overflow:visible; } table.t, table.od { font-size:11px; } .tabs { position:static; } }
 </style>
 </head>
 <body>
 <header class="top"><div class="logo" id="logo"></div>
-<nav class="gnav"><a href="#" id="nTop">トップ</a><a href="#results" id="nRes">レース結果</a><a id="nOld">いつものページ</a><a href="print.html">印刷</a><a onclick="window.print()">この画面を印刷</a></nav></header>
+<nav class="gnav"><a href="#" id="nTop">トップ</a><a href="#results" id="nRes">レース結果</a><a href="#print" id="nPrint">印刷用</a></nav></header>
 <main id="app"><div class="empty">読み込み中…</div></main>
 <div id="sheet"></div>
 <script>
@@ -145,7 +147,8 @@ function resBox(R, bt, tks, nobtn){
 function route(){ var h = location.hash.slice(1), q = {}; h.split('&').forEach(function(kv){ var a = kv.split('='); if (a[0]) q[a[0]] = decodeURIComponent(a[1]||''); });
   document.getElementById('nTop').className = !h ? 'on' : ''; document.getElementById('nRes').className = h == 'results' ? 'on' : '';
   if (q.t) S.tab = q.t;
-  if (q.k) racePage(q.k); else if (h == 'results') resultsPage(); else topPage(); }
+  document.getElementById('nPrint').className = /^print/.test(h) ? 'on' : '';
+  if (q.k) racePage(q.k); else if (h == 'results') resultsPage(); else if (/^print/.test(h)) printPage(q.v); else topPage(); }
 function upcoming(){ var t = nowHM(); return races().filter(function(r){ return (r.dl||'') >= t; }).sort(function(a,b){ return a.dl < b.dl ? -1 : a.dl > b.dl ? 1 : 0; }); }
 function fav(R){ prep(R); var b = null; nums(R).forEach(function(n){ if (b == null || (R._p1[n]||0) > (R._p1[b]||0)) b = n; }); return b; }
 function nameOf(R, n){ var c = (R.cars || []).filter(function(x){ return x[0] == n; })[0]; return c ? c[1] : ''; }
@@ -181,10 +184,11 @@ function racePage(k){
   var T = [['card','出走表'],['ai','AI予想'],['odds','オッズ'],['tool','計算・おすすめ']]; if (resOrder(R)) T.push(['res','結果']);
   if (!T.some(function(x){ return x[0] == S.tab; })) S.tab = 'ai';
   h += '<div class="tabs">' + T.map(function(x){ return '<a data-tab="' + x[0] + '" class="' + (S.tab == x[0] ? 'on' : '') + '">' + x[1] + '</a>'; }).join('') + '</div><div id="pane">' + pane(R) + '</div>';
-  h += '<a class="old" href="' + CFG.old + '">くわしい出走表・いつものページ ›</a>';
+  h += '<button class="btn ghost" id="pnow">このレースを印刷</button>';
   document.getElementById('app').innerHTML = h;
   document.querySelectorAll('[data-tab]').forEach(function(a){ a.onclick = function(){ S.tab = a.dataset.tab; racePage(k); }; });
   document.getElementById('vsel').onchange = function(){ location.hash = 'k=' + nearest(this.value); };
+  document.getElementById('pnow').addEventListener('click', function(){ S.tab = 'card'; racePage(k); setTimeout(function(){ window.print(); }, 150); });
   var on = document.querySelector('.rtabs a.on'); if (on) on.scrollIntoView({inline:'center', block:'nearest'});
   bind(R); }
 function pane(R){ return S.tab == 'card' ? pCard(R) : S.tab == 'odds' ? pOdds(R) : S.tab == 'tool' ? pTool(R) : S.tab == 'res' ? pRes(R) : pAI(R); }
@@ -312,6 +316,22 @@ function pRes(R){ var r = resOrder(R) || [], py = resPay(R);
     + (py ? '<p style="margin:8px 0 0;font-size:1.1rem;font-weight:800' + (py >= 10000 ? ';color:var(--red)' : '') + '">3連単 ' + py.toLocaleString() + '円</p>' : (od ? '<p style="margin:8px 0 0">3連単 最終オッズ ' + od + '倍</p>' : ''))
     + '<p class="note" style="padding:6px 0 0">AIの当たる率: この目 ' + pct(R._P[r.join('-')] || 0) + '</p>'
     + '<p class="note" style="padding:8px 0 0">AI本命 ' + fav(R) + '番は' + (r.indexOf(fav(R)) >= 0 ? (r.indexOf(fav(R)) + 1) + '着' : '4着以下') + '</p></div>'; }
+// 印刷用: 場を選ぶと、その場の全レースを出走表・AIの1着率・2-3着率・万車率つきで1枚ずつ並べる
+function printPage(v){
+  var VS = []; races().forEach(function(r){ if (VS.indexOf(r.v) < 0) VS.push(r.v); }); v = v || VS[0];
+  var h = '<div class="noprint"><h2 class="sec">印刷用</h2><div class="pills">' + VS.map(function(x){ return '<a href="#print&v=' + encodeURIComponent(x) + '" class="' + (x == v ? 'on' : '') + '">' + x + '</a>'; }).join('') + '</div><button class="btn" id="pgo">印刷する</button><p class="note">押すとブラウザの印刷画面が出ます(うまく出ないときは、ブラウザのメニューの「共有」→「プリント」)。</p></div>';
+  races().filter(function(r){ return r.v == v; }).forEach(function(R){ prep(R); var N = nums(R), ord = N.slice().sort(function(a,b){ return (R._p1[b]||0)-(R._p1[a]||0); }), MK = ['◎','○','▲','△','×'], mk = {}; ord.forEach(function(n, i){ mk[n] = MK[i] || ''; });
+    var mr = manOf(R), E = {}; (R.ent || []).forEach(function(e){ E[e.c] = e; });
+    h += '<div class="pr"><div class="prh"><b>' + R.v + ' ' + R.no + 'R</b> <span>' + (R.t || '') + '</span> <span>締切 ' + (R.dl || '') + '</span>' + (mr != null ? ' <span>' + (CFG.unit == '馬' ? '万馬券率' : '万車率') + ' ' + pct(mr, 0) + '</span>' : '') + (R.nr ? ' <span>並び ' + R.nr.map(function(g){ return g.join(''); }).join(' / ') + '</span>' : '') + '</div>';
+    h += '<table class="t pt"><thead><tr><th>印</th><th>番</th><th>名前</th><th>' + (CFG.unit == '馬' ? '騎手・性齢・斤量' : '級班・脚質・位置') + '</th><th>' + (CFG.unit == '馬' ? '単勝(人気)' : '得点') + '</th><th>1着率</th><th>2-3着</th><th>' + (CFG.unit == '馬' ? '前走' : '今場所') + '</th></tr></thead><tbody>';
+    N.forEach(function(n){ var e = E[n] || {}, c = (R.cars || []).filter(function(x){ return x[0] == n; })[0] || [];
+      var sub = CFG.unit == '馬' ? (c[2] || '') + ' ' + (e.sa || '') + ' ' + v1(e.kg) : (c[2] || '') + ' ' + (e.tac || '') + ' ' + (e.pos || '');
+      var x2 = CFG.unit == '馬' ? v1(e.od) + (e.pop ? '(' + e.pop + ')' : '') : v1(e.sc, 2);
+      var x3 = CFG.unit == '馬' ? (e.l1 != null ? e.l1 + '着' : '-') : (e.now || []).map(function(z){ return z[1]; }).join(' ');
+      h += '<tr><td><b>' + mk[n] + '</b></td>' + wk(R, n) + '<td style="text-align:left">' + nameOf(R, n) + '</td><td style="text-align:left"><small style="display:inline">' + sub + '</small></td><td>' + x2 + '</td><td><b>' + pct(R._p1[n], 0) + '</b></td><td>' + pct(Math.max(0, (R._t3[n]||0) - (R._p1[n]||0)), 0) + '</td><td>' + x3 + '</td></tr>'; });
+    h += '</tbody></table></div>'; });
+  document.getElementById('app').innerHTML = h;
+  document.getElementById('pgo').addEventListener('click', function(){ window.print(); }); }
 function resultsPage(){ var rs = races().filter(function(r){ return resOrder(r); }), h = '<h2 class="sec">レース結果(' + md(D.date) + ')</h2>';
   if (!rs.length) { document.getElementById('app').innerHTML = h + '<div class="empty">まだ結果の出たレースはありません</div>'; return; }
   h += '<div class="list">' + rs.map(function(R){ prep(R); var f = fav(R); return '<a class="li" href="#k=' + R.k + '&t=res"><span class="t">' + R.no + 'R</span><span class="n"><b>' + R.v + '</b><small>' + resOrder(R).join('→') + (resPay(R) ? ' ・ ' + resPay(R).toLocaleString() + '円' : '') + '</small></span><span class="k"><b>' + (resOrder(R)[0] == f ? '◎' : '') + '</b><small>AI本命</small></span><span class="ar">›</span></a>'; }).join('') + '</div>';
@@ -348,7 +368,6 @@ function load(first){ fetch('aite_data.json?t=' + Date.now()).then(function(r){ 
     if (D && d.updated == D.updated) return; d.races.forEach(function(r){ ['cars','j','col','o3f','ou','ow'].forEach(function(f){ if (typeof r[f] == 'string') { try { r[f] = JSON.parse(r[f].replace(/'/g, '"')); } catch(e){} } }); });
     D = d; if (first || !document.getElementById('sheet').innerHTML) { var y = window.scrollY; route(); if (!first) window.scrollTo(0, y); } }).catch(function(){ document.getElementById('app').innerHTML = '<div class="empty">データを読み込めませんでした</div>'; }); }
 document.getElementById('logo').innerHTML = CFG.name + '<small>AI予想</small>';
-document.getElementById('nOld').href = CFG.old;
 window.addEventListener('hashchange', function(){ route(); window.scrollTo(0, 0); });
 load(true); memoBtn();
 setInterval(function(){ load(false); }, 120000);
