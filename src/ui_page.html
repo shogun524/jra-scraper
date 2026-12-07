@@ -210,6 +210,69 @@ function finb(f){ f = String(f == null ? '' : f); return '<b style="' + (f == '1
 // 展開: 予想AIとは別の「展開AI」(オッズも予想AIも使わず、脚質・決まり手・並びなどだけ)の見通しと説明
 function tkTags(R){ return ((R.tk || {}).tags || []).map(function(t){ var c = {'先行争い':'#C9362F','逃げ有利':'#1F6FB2','捲り有利':'#6A3FB0','ライン決着':'#1E8E5A','別線決着':'#A07000','混戦':'#777','先行不在':'#777'}[t] || '#777';
   return '<span class="tag" style="background:' + c + ';color:#fff;margin-right:3px">' + t + '</span>'; }).join(''); }
+// 競輪の展開シミュレーター(アニメーション): 上から見たバンク。残り2周から、並び→赤板・打鐘で主導権争い→最終ホーム→最終バック→ゴール。
+// シナリオ(誰がどの決まり手で1着)は展開AIの確率の上位から。2・3着の並びは予想AIの3連単確率がいちばん高い順。
+var KAN = {raf:null};
+function kScen(R){ var T = R.tk; if (!T) return []; var L = [];
+  if (T.pk) Object.keys(T.pk).forEach(function(c){ ['逃げ','捲り','差し'].forEach(function(k, i){ var p = T.pk[c][i]; if (p > .01) L.push({c:+c, k:k, p:p}); }); });
+  else (T.sc || []).forEach(function(x){ L.push({c:x[0], k:x[1], p:x[2]}); });
+  L.sort(function(a, b){ return b.p - a.p; }); return L.slice(0, 6); }
+function kOrder(R, w){ var sc = {}; (R.j || []).forEach(function(x){ if (x[0] != w) return; sc[x[1]] = (sc[x[1]] || 0) + x[3] * 2; sc[x[2]] = (sc[x[2]] || 0) + x[3]; });
+  return nums(R).filter(function(n){ return n != w; }).sort(function(a, b){ return (sc[b] || 0) - (sc[a] || 0); }); }
+function pKAnim(R){ var L = kScen(R); if (!L.length) return ''; var i = Math.min(S.kscn || 0, L.length - 1);
+  var h = '<h2 class="sec">展開シミュレーター(アニメーション)</h2><div class="pills">' + L.map(function(z, j){ return '<a data-kscn="' + j + '" class="' + (j == i ? 'on' : '') + '">' + z.c + '番 ' + z.k + ' ' + pct(z.p, 0) + '</a>'; }).join('') + '</div>';
+  h += '<div class="box" style="padding:6px"><canvas id="kanim" width="680" height="420" style="width:100%;max-width:600px;display:block;margin:0 auto;border-radius:6px"></canvas>';
+  h += '<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><a class="btn ghost" data-kreplay="1" style="margin:0">もう一度</a><small id="kanimcap" style="color:#444"></small></div></div>';
+  h += '<p class="note">上から見たバンク(左回り)。残り2周から、並び(誘導員の後ろ)→赤板・打鐘で主導権を取るラインが外から上がって前へ→最終ホーム→最終バック→ゴール。ボタンは展開AIの「誰がどの決まり手で1着になるか」の上位で、%はその確率。逃げは主導権ラインの先頭がそのまま、捲りは後ろのラインが最終バックで外から一気に、差しは番手・3番手が最後の直線で外に持ち出して抜く動き。2着以下はAIの3連単確率の高い順。動きはイメージで、実際の映像ではありません。</p>';
+  return h; }
+function runKAnim(R){ var cv = document.getElementById('kanim'); if (!cv) return; var Ls = kScen(R); if (!Ls.length) return;
+  var sc = Ls[Math.min(S.kscn || 0, Ls.length - 1)], w = sc.c, lines = (R.nr || []).map(function(g){ return g.slice(); }), T = R.tk || {};
+  if (!lines.length) return;
+  var lineOf = {}; lines.forEach(function(g, i){ g.forEach(function(c){ lineOf[c] = i; }); });
+  var nige = function(g){ return (T.nige || {})[String(g[0])] || 0; };
+  // 主導権ライン: 逃げ・差しのシナリオは1着の選手のライン、捲りは別のいちばん先行力のあるライン
+  var wl = lineOf[w], byN = lines.map(function(g, i){ return i; }).sort(function(a, b){ return nige(lines[b]) - nige(lines[a]); });
+  var front = (sc.k == '捲り') ? (byN.filter(function(i){ return i != wl; })[0]) : wl; if (front == null) front = byN[0];
+  // 最初の並び(前受け): 先行力の弱いラインが前、主導権ラインがいちばん後ろ
+  var q0 = byN.slice().reverse().filter(function(i){ return i != front; }).concat([front]);
+  var q1 = [front].concat(q0.filter(function(i){ return i != front; }));                 // 打鐘のあと: 主導権ラインが前
+  var q2 = q1.slice(); if (sc.k == '捲り' && wl != front) { q2 = [front, wl].concat(q1.filter(function(i){ return i != front && i != wl; })); }
+  var flat = function(q){ var o = []; q.forEach(function(i){ o = o.concat(lines[i]); }); return o; };
+  var ord = [w].concat(kOrder(R, w)), rank = {}; ord.forEach(function(c, j){ rank[c] = j; });
+  var offs = function(seq){ var o = {}, x = 0, pl = null; seq.forEach(function(c){ if (pl != null && lineOf[c] != pl) x -= 12; o[c] = x; x -= 19; pl = lineOf[c]; }); return o; };
+  var O0 = offs(flat(q0)), O1 = offs(flat(q1)), O2 = offs(flat(q2)), O3 = {}; ord.forEach(function(c, j){ O3[c] = -j * 15; });
+  var cars = nums(R), K = {};
+  cars.forEach(function(c){ var mv = lineOf[c] == front, mk = (sc.k == '捲り' && lineOf[c] == wl), sa = (sc.k == '差し' && c == w);
+    K[c] = [[0, O0[c], 0], [.14, O0[c], 0], [.30, (O0[c] + O1[c]) / 2, mv ? 1.6 : 0], [.40, O1[c], mv ? .4 : 0], [.62, O1[c], 0],
+            [.72, mk ? (O1[c] + O2[c]) / 2 : O1[c], mk ? 2.2 : 0], [.84, O2[c], mk ? 1.6 : (sa ? .6 : 0)],
+            [.94, sa ? (O2[c] + O3[c]) / 2 : (O2[c] * .4 + O3[c] * .6), sa ? 1.6 : (mk && c == w ? 1.2 : 0)], [1, O3[c], sa ? 1.2 : (c == w && sc.k == '捲り' ? .8 : 0)]]; });
+  var kv = function(c, t){ var k = K[c], i = 1; while (i < k.length - 1 && k[i][0] < t) i++; var a = k[i - 1], b = k[i], f = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0] || 1))); f = f * f * (3 - 2 * f); return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; };
+  var ctx = cv.getContext('2d'), W = cv.width, H = cv.height, cx = 340, cy = 205, LS = 330, R0 = 118, PM = 2 * LS + 2 * Math.PI * R0, GOAL = 250, DIST = 2 * PM;
+  var pos = function(s, lane){ s = ((s % PM) + PM) % PM; var r = R0 + lane * 10;
+    if (s < LS) return [cx - LS / 2 + s, cy + r, 0];
+    s -= LS; if (s < Math.PI * R0) { var a = Math.PI / 2 - s / R0; return [cx + LS / 2 + r * Math.cos(a), cy + r * Math.sin(a), a - Math.PI / 2]; }
+    s -= Math.PI * R0; if (s < LS) return [cx + LS / 2 - s, cy - r, Math.PI];
+    s -= LS; var a2 = -Math.PI / 2 - s / R0; return [cx - LS / 2 + r * Math.cos(a2), cy + r * Math.sin(a2), a2 - Math.PI / 2]; };
+  var col = function(c){ var z = (CFG.colors || {})[String(c)]; return z ? z : ['#ddd', '#000']; };
+  var cap = document.getElementById('kanimcap'); if (cap) cap.textContent = w + '番' + (nameOf(R, w) || '').replace(/<[^>]+>/g, '') + 'の' + sc.k + '(' + pct(sc.p, 0) + ')  ゴール: ' + ord.slice(0, 3).join('-');
+  var DUR = 14000, T0 = performance.now(); if (KAN.raf) cancelAnimationFrame(KAN.raf);
+  var draw = function(now){ var t = Math.min(1, (now - T0) / DUR), lead = GOAL - DIST * (1 - t) + 4;
+    ctx.fillStyle = '#3d7a3d'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#c9b89a'; ctx.beginPath(); for (var s = 0; s <= PM; s += 6) { var p = pos(s, 3.6); if (s == 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); } ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#3d7a3d'; ctx.beginPath(); for (var s2 = 0; s2 <= PM; s2 += 6) { var p2 = pos(s2, -1.6); if (s2 == 0) ctx.moveTo(p2[0], p2[1]); else ctx.lineTo(p2[0], p2[1]); } ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.setLineDash([5, 6]); ctx.beginPath(); for (var s3 = 0; s3 <= PM; s3 += 6) { var p3 = pos(s3, 1.1); if (s3 == 0) ctx.moveTo(p3[0], p3[1]); else ctx.lineTo(p3[0], p3[1]); } ctx.stroke(); ctx.setLineDash([]);
+    var g0 = pos(GOAL, -1.6), g1 = pos(GOAL, 3.6); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(g0[0], g0[1]); ctx.lineTo(g1[0], g1[1]); ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.fillText('ゴール', g1[0] - 20, g1[1] + 18);
+    var ph = t < .14 ? '残り2周: 並び(誘導員の後ろ)' : t < .26 ? '赤板: 主導権を取りに上がる' : t < .40 ? '打鐘: ' + lines[front].join('-') + 'が前へ' : t < .55 ? '最終ホーム' : t < .62 ? '最終1〜2コーナー' : t < .78 ? '最終バック' + (sc.k == '捲り' ? ': ' + lines[wl].join('-') + 'が外から捲る' : '') : t < .91 ? '最終3〜4コーナー' : t < 1 ? '最後の直線' + (sc.k == '差し' ? ': ' + w + '番が外に持ち出す' : '') : 'ゴール  ' + ord.slice(0, 3).join(' - ');
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(10, 10, 330, 30); ctx.fillStyle = '#fff'; ctx.font = 'bold 16px sans-serif'; ctx.fillText(ph, 18, 31);
+    if (t < .2) { var gp = pos(lead + 16, 0); ctx.fillStyle = '#888'; ctx.beginPath(); ctx.arc(gp[0], gp[1], 9, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('誘', gp[0], gp[1] + 4); ctx.textAlign = 'left'; }
+    cars.slice().sort(function(a, b){ return kv(a, t)[1] - kv(b, t)[1]; }).forEach(function(c){ var v = kv(c, t), p = pos(lead + v[0], v[1]), cl = col(c);
+      ctx.fillStyle = cl[0]; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.arc(p[0], p[1], 11, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = cl[1]; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(c, p[0], p[1] + 4); ctx.textAlign = 'left'; });
+    var ly = H - 14 - lines.length * 18; ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(W - 150, ly - 16, 140, lines.length * 18 + 10);
+    lines.forEach(function(g, i){ ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif'; ctx.fillText((i == front ? '主導権 ' : 'ライン ') + g.join('-'), W - 142, ly + i * 18); });
+    if (t < 1) KAN.raf = requestAnimationFrame(draw); };
+  KAN.raf = requestAnimationFrame(draw); }
 function pTk(R){ var T = R.tk; if (!T) return '<p class="note">展開の見通しはまだありません。</p>';
   var h = '<div class="box">' + tkTags(R) + '<div style="margin-top:6px;line-height:1.75">' + T.txt.map(function(x){ return '<p style="margin:0 0 6px">' + x + '</p>'; }).join('') + '</div></div>';
   var K = T.kim, kc = {'逃げ':'#1F6FB2','捲り':'#6A3FB0','差し':'#1E8E5A'};
@@ -219,7 +282,7 @@ function pTk(R){ var T = R.tk; if (!T) return '<p class="note">展開の見通�
   h += '</tbody></table>';
   h += '<h2 class="sec">ありそうな勝ち方</h2><table class="t"><thead><tr><th>選手</th><th>勝ち方</th><th>確率</th></tr></thead><tbody>';
   T.sc.forEach(function(x){ h += '<tr><td style="text-align:left">' + sq(R, x[0]) + ' ' + nameOf(R, x[0]) + '</td><td>' + x[1] + '</td><td>' + pct(x[2], 0) + '</td></tr>'; });
-  h += '</tbody></table><p class="note">「展開」は予想AIとは別の展開専用のAIです。オッズも予想AIも使わず、出走表の脚質・決まり手の回数・競走得点・並び・今場所の成績だけで、誰がどの決まり手で勝ちそうか、どのラインが1・2着を取りそうかを出しています。2026年のレース(学習に使っていない年)で、予想した確率と実際の割合がほぼ一致することを確かめています(例: 逃げの見込み57%→実際62%、ワンツー70%→実際70%)。文章はその数字から自動で作っています。</p>';
+  h += '</tbody></table><p class="note">「展開」は予想AIとは別の展開専用のAIです。オッズも予想AIも使わず、出走表の脚質・決まり手の回数・競走得点・並び・今場所の成績だけで、誰がどの決まり手で勝ちそうか、どのラインが1・2着を取りそうかを出しています。2026年のレース(学習に使っていない年)で、予想した確率と実際の割合がほぼ一致することを確かめています(例: 逃げの見込み57%→実際62%、ワンツー70%→実際70%)。文章はその数字から自動で作っています。</p>' + pKAnim(R);
   return h; }
 function pCard(R){
   var E = R.ent || [];
@@ -383,6 +446,9 @@ function resultsPage(){ var rs = races().filter(function(r){ return resOrder(r);
   document.querySelectorAll('[data-resv]').forEach(function(a){ a.onclick = function(){ S.resV = a.dataset.resv; resultsPage(); }; }); }
 function bind(R){
   var P = document.getElementById('pane'), re = function(){ P.innerHTML = pane(R); bind(R); };
+  P.querySelectorAll('[data-kscn]').forEach(function(a){ a.onclick = function(){ S.kscn = +a.dataset.kscn; re(); }; });
+  P.querySelectorAll('[data-kreplay]').forEach(function(a){ a.onclick = function(){ runKAnim(R); }; });
+  if (S.tab == 'tk') setTimeout(function(){ runKAnim(R); }, 50);
   P.querySelectorAll('[data-gotool]').forEach(function(a){ a.onclick = function(){ S.tab = 'tool'; S.tool = a.dataset.gotool; racePage(R.k); }; });
   P.querySelectorAll('[data-obt]').forEach(function(a){ a.onclick = function(){ S.oddsBt = a.dataset.obt; re(); }; });
   P.querySelectorAll('[data-ohead]').forEach(function(a){ a.onclick = function(){ S.oddsHead = +a.dataset.ohead; re(); }; });
