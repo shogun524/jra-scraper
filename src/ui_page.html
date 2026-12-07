@@ -142,7 +142,7 @@ function resBox(R, bt, tks, nobtn){
   return '<div class="res"><div><small>点数</small><b>' + s.n + '点</b></div><div><small>AI的中率</small><b>' + pct(s.p) + '</b></div>'
     + '<div><small>合成オッズ</small><b class="' + cls + '">' + (s.comp ? s.comp.toFixed(2) + '倍' : (s.no ? 'オッズ待ち' : '-')) + '</b></div>'
     + '<div><small>得になる合成(AI的中率から)</small><b>' + (need ? need.toFixed(2) + '倍' : '-') + '</b></div></div>'
-    + '<div class="tks">' + tks.slice(0, 60).map(function(k){ var o = oddsOf(R, bt, k); return '<span class="tk">' + k + '<small>' + (o ? o + '倍' : '') + '</small></span>'; }).join('') + (tks.length > 60 ? '<span class="tk">…ほか' + (tks.length-60) + '点</span>' : '') + '</div>'
+    + '<div class="tks">' + tks.slice().sort(function(a, b){ var x = a.split('-').map(Number), y = b.split('-').map(Number); for (var i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i]||0) != (y[i]||0)) return (x[i]||0) - (y[i]||0); } return 0; }).slice(0, 60).map(function(k){ var o = oddsOf(R, bt, k); return '<span class="tk">' + k + '<small>' + (o ? o + '倍' : '') + '</small></span>'; }).join('') + (tks.length > 60 ? '<span class="tk">…ほか' + (tks.length-60) + '点</span>' : '') + '</div>'
     + (nobtn ? '' : '<button class="btn ghost" data-addmemo="' + bt + '|' + tks.join(',') + '">買い目メモに入れる</button>'); }
 // ---- 画面
 function route(){ var h = location.hash.slice(1), q = {}; h.split('&').forEach(function(kv){ var a = kv.split('='); if (a[0]) q[a[0]] = decodeURIComponent(a[1]||''); });
