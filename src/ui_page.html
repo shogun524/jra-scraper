@@ -377,19 +377,21 @@ function pTool(R){
   if (S.tool == 'rec') {
     h += '<a class="btn ghost" data-act="h10" style="margin-top:0">1着率' + (CFG.unit == '車' ? 15 : 10) + '%以上を全部頭にする</a>';
     var bt = S.recBt, ord1 = bt == '3t', H = ord1 ? '頭' : '軸';
-    h += btSel('recBt') + '<div class="sel2">合成の目安 <select id="cap">' + [1.5,2,2.5,3,4,5].map(function(c){ return '<option' + (S.recCap == c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select> 倍以上 ・ 最大20点</div>';
-    h += '<p class="note" style="padding-top:0">' + H + 'を選ぶと、その' + CFG.unit + (ord1 ? 'が1着' : 'を含む') + 'の目を、AIの当たる率が高い順に、合成オッズが目安を切らないところまで自動で入れます(いくつ選んでもOK)。</p>';
+    S.recCov = S.recCov || .6; S.recMax = S.recMax || 4;
+    h += btSel('recBt') + '<div class="sel2">' + H + 'が来たとき当たる見込み <select id="rcov">' + [.5,.6,.7,.8].map(function(c){ return '<option value="' + c + '"' + (S.recCov == c ? ' selected' : '') + '>' + Math.round(c * 100) + '%</option>'; }).join('') + '</select> ・ 1' + CFG.unit + 'あたり最大 <select id="rmax">' + [3,4,6,8].map(function(c){ return '<option' + (S.recMax == c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select> 点</div>';
+    h += '<p class="note" style="padding-top:0">' + H + 'を選ぶと、その' + CFG.unit + (ord1 ? 'が1着' : 'を含む') + 'の目を、AIの当たる率が高い順に、「その' + CFG.unit + 'が来たとき当たる見込み」が目安に届くまで(1' + CFG.unit + 'あたり最大の点数まで)入れます(いくつ選んでもOK)。12/7に直しました: 前は合成オッズ3倍を守っていたので、本命が強いレースでは0〜1点しか入らず的中が低かった。2026年の約2万4千レース(1着率15%以上を全部頭)で、合成3倍: 平均5.7点・的中25%・回収71% → 見込み60%・最大4点: 平均8.0点・的中41%・回収77%。</p>';
     N.slice().sort(function(a,b){ return (R._p1[b]||0)-(R._p1[a]||0); }).forEach(function(n){ var on = S.heads.indexOf(n) >= 0;
       h += '<div class="fb two" style="grid-template-columns:1fr 92px"><span class="nm">' + sq(R, n) + '<span>' + nameOf(R, n) + '<small>1着' + pct(R._p1[n], 0) + ' ・ 2-3着' + pct(Math.max(0, (R._t3[n]||0) - (R._p1[n]||0)), 0) + '</small></span></span><button class="tg' + (on ? ' on' : '') + '" data-head="' + n + '">' + (on ? H + 'から外す' : H + 'にする') + '</button></div>'; });
     var P = probs(R, bt), hasH = function(k){ var c = k.split('-').map(Number); return ord1 ? S.heads.indexOf(c[0]) >= 0 : c.some(function(b){ return S.heads.indexOf(b) >= 0; }); };
-    var cand = Object.keys(P).filter(hasH).sort(function(a,b){ return P[b]-P[a]; }), tk = [], inv = 0, odd = hasOdds(R, bt);
-    cand.forEach(function(k){ if (tk.length >= 20) return; var o = oddsOf(R, bt, k);
-      if (o > 0) { if (1/(inv + 1/o) < S.recCap) return; inv += 1/o; tk.push(k); } else if (!odd && tk.length < 8) tk.push(k); });
+    var tk = [], odd = hasOdds(R, bt);
+    S.heads.forEach(function(hb){ var mine = Object.keys(P).filter(function(k){ var c = k.split('-').map(Number); return ord1 ? c[0] == hb : c.indexOf(hb) >= 0; }).sort(function(a,b){ return P[b]-P[a]; }), tot = 0, cv = 0, n = 0;
+      mine.forEach(function(k){ tot += P[k]; });
+      mine.forEach(function(k){ if (n >= S.recMax || cv >= S.recCov * tot) return; if (tk.indexOf(k) < 0) tk.push(k); cv += P[k]; n++; }); });
     if (!S.heads.length) h += '<div class="empty">' + H + 'を選ぶと買い目が出ます</div>';
     else { S.heads.forEach(function(hb){ var mine = tk.filter(function(k){ var c = k.split('-').map(Number); return ord1 ? c[0] == hb : c.indexOf(hb) >= 0; }), cv = 0; mine.forEach(function(k){ cv += P[k]||0; });
         var base = ord1 ? R._p1[hb] : R._t3[hb];
         h += '<p class="note" style="padding:6px 16px 0">' + sq(R, hb) + ' が' + H + 'のとき ' + mine.length + '点 ・ この' + CFG.unit + 'が' + (ord1 ? '1着' : '3着以内') + 'なら当たる見込み ' + pct(Math.min(1, cv / (base || 1)), 0) + '</p>'; });
-      h += (odd ? '' : '<p class="note" style="padding-top:4px">オッズが出るまでは、確率の高い8点まで。</p>') + resBox(R, bt, tk); }
+      h += resBox(R, bt, tk); }
   } else if (S.tool == 'form') {
     var bt2 = S.ruBt, two = /^2|wide/.test(bt2), ord = bt2 == '3t', lab = ord ? ['1着','2着','3着'] : ['1頭目','2頭目','3頭目'];
     h += btSel('ruBt');
@@ -454,7 +456,8 @@ function bind(R){
   P.querySelectorAll('[data-ohead]').forEach(function(a){ a.onclick = function(){ S.oddsHead = +a.dataset.ohead; re(); }; });
   P.querySelectorAll('[data-tool]').forEach(function(a){ a.onclick = function(){ S.tool = a.dataset.tool; re(); }; });
   P.querySelectorAll('[data-btsel]').forEach(function(a){ a.onchange = function(){ S[a.dataset.btsel] = a.value; re(); }; });
-  var cap = P.querySelector('#cap'); if (cap) cap.onchange = function(){ S.recCap = +cap.value; re(); };
+  var rc = P.querySelector('#rcov'); if (rc) rc.onchange = function(){ S.recCov = +rc.value; re(); };
+  var rm = P.querySelector('#rmax'); if (rm) rm.onchange = function(){ S.recMax = +rm.value; re(); };
   P.querySelectorAll('[data-head]').forEach(function(a){ a.onclick = function(){ var b = +a.dataset.head, i = S.heads.indexOf(b); if (i >= 0) S.heads.splice(i, 1); else S.heads.push(b); re(); }; });
   P.querySelectorAll('[data-f]').forEach(function(a){ a.onclick = function(){ var L = S.f[a.dataset.f], b = +a.dataset.b, i = L.indexOf(b); if (i >= 0) L.splice(i, 1); else L.push(b); re(); }; });
   P.querySelectorAll('[data-aru]').forEach(function(a){ a.onclick = function(){ S.aru[+a.dataset.b] = a.dataset.aru; re(); }; });
