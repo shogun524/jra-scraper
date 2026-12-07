@@ -335,7 +335,22 @@ function pAI(R){
     h += '<tr>' + wk(R, n) + '<td style="font-weight:800">' + mk[n] + '</td><td class="rc"><b>' + nameOf(R, n) + '</b> ' + kesi(R, n) + udan(R, n) + '</td><td class="pc"><b>' + pct(w) + '</b><div class="bar"><i style="width:' + Math.round(w*100) + '%"></i></div></td><td><b>' + pct(Math.max(0, t3 - w), 0) + '</b></td><td>' + pct(t3, 0) + '</td></tr>'; });
   var MR2 = manOf(R);
   if (MR2 != null) h += '<div class="box"><div style="display:flex;justify-content:space-between;align-items:baseline"><span>' + (CFG.unit == '馬' ? '万馬券率' : '万車率') + '(3連単1万円以上)</span><b style="font-size:1.3rem;' + (MR2 >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(MR2, 0) + '</b></div><a class="old" style="margin:6px 0 0;text-align:left" data-gotool="man">' + (CFG.unit == '馬' ? '万馬券' : '万車') + '狙いの買い目を見る ›</a></div>';
-  return h + '</tbody></table><p class="note">1着率はAIの予想(' + (R.mode == 'odds' ? 'オッズとAIの合成' : 'オッズが出る前なのでAIだけ') + ')。2-3着は2着か3着に来る確率、3着内は3着以内に来る確率。' + (CFG.unit == '車' ? '<br><b>消し</b>: 3着内率10%未満(過去約5万レースで実際の3着内は5%前後、1着は0.5%)。<b>1着なし</b>: 1着率2%未満(実際の1着は1%未満。2・3着はある)。' : '') + '</p>'; }
+  return h + '</tbody></table><p class="note">1着率はAIの予想(' + (R.mode == 'odds' ? 'オッズとAIの合成' : 'オッズが出る前なのでAIだけ') + ')。2-3着は2着か3着に来る確率、3着内は3着以内に来る確率。' + (CFG.unit == '車' ? '<br><b>消し</b>: 3着内率10%未満(過去約5万レースで実際の3着内は5%前後、1着は0.5%)。<b>1着なし</b>: 1着率2%未満(実際の1着は1%未満。2・3着はある)。' : '') + '</p>' + leadTbl(R); }
+// 先頭車別(12/7): 1着の車を選ぶと、そのとき他の車が2着・3着に来る率(AIの3連単確率から)。列ごとに1位=赤・2位=うすい赤
+function leadTbl(R){ var N = nums(R), J = R.j || []; if (!J.length) return '';
+  var ld = (S.klead && N.indexOf(S.klead) >= 0) ? S.klead : fav(R), tot = 0, p2 = {}, p3 = {}, line = {};
+  (R.nr || []).forEach(function(g, i){ g.forEach(function(c){ line[c] = i; }); });
+  J.forEach(function(x){ if (x[0] != ld) return; tot += x[3]; p2[x[1]] = (p2[x[1]] || 0) + x[3]; p3[x[2]] = (p3[x[2]] || 0) + x[3]; });
+  var S1 = 0; J.forEach(function(x){ S1 += x[3]; });
+  var rows = N.filter(function(n){ return n != ld; }).map(function(n){ return {n:n, v:[(p2[n] || 0) / (tot || 1), (p3[n] || 0) / (tot || 1), ((p2[n] || 0) + (p3[n] || 0)) / (tot || 1)]}; });
+  var rk = [0,1,2].map(function(i){ return rows.map(function(r){ return r.v[i]; }).sort(function(a, b){ return b - a; }); });
+  var cel = function(v, i){ var st = v > 0 && v == rk[i][0] ? ' style="background:#C9362F;color:#fff;font-weight:700"' : v > 0 && v == rk[i][1] ? ' style="background:#F6C9C6;font-weight:700"' : ''; return '<td' + st + '>' + pct(v, 0) + '</td>'; };
+  var h = '<h2 class="sec">先頭' + CFG.unit + '別</h2><p class="note" style="padding-top:0">1着の' + CFG.unit + 'を選ぶと、そのとき他の' + CFG.unit + 'が2着・3着に来る率(AIの3連単確率から)。列ごとに、いちばん高いところが赤、2番目がうすい赤。「同ライン」は1着の' + CFG.unit + 'と同じライン。</p>';
+  h += '<table class="t"><thead><tr><th>' + CFG.unit + '</th><th>先頭</th><th>選手</th><th>2着</th><th>3着</th><th>2・3着</th></tr></thead><tbody>';
+  h += '<tr style="background:#E8EBF0">' + wk(R, ld) + '<td><input type="radio" name="klead" data-klead="' + ld + '" checked></td><td class="rc"><b>' + nameOf(R, ld) + '</b></td><td colspan="3"><small>先頭として選択中(1着率 ' + pct(tot / (S1 || 1), 0) + ')</small></td></tr>';
+  rows.forEach(function(r){ var same = line[r.n] != null && line[r.n] == line[ld];
+    h += '<tr>' + wk(R, r.n) + '<td><input type="radio" name="klead" data-klead="' + r.n + '"></td><td class="rc"><b>' + nameOf(R, r.n) + '</b>' + (same ? ' <span class="tag" style="background:#1E8E5A;color:#fff">同ライン</span>' : '') + '</td>' + r.v.map(cel).join('') + '</tr>'; });
+  return h + '</tbody></table>'; }
 function pOdds(R){
   var bts = CFG.bts.filter(function(b){ return hasOdds(R, b); });
   var h = '<div class="pills" style="margin-top:14px">' + CFG.bts.map(function(b){ return '<a data-obt="' + b + '" class="' + (S.oddsBt == b ? 'on' : '') + '">' + BT[b] + '</a>'; }).join('') + '</div>';
@@ -456,6 +471,7 @@ function bind(R){
   P.querySelectorAll('[data-ohead]').forEach(function(a){ a.onclick = function(){ S.oddsHead = +a.dataset.ohead; re(); }; });
   P.querySelectorAll('[data-tool]').forEach(function(a){ a.onclick = function(){ S.tool = a.dataset.tool; re(); }; });
   P.querySelectorAll('[data-btsel]').forEach(function(a){ a.onchange = function(){ S[a.dataset.btsel] = a.value; re(); }; });
+  P.querySelectorAll('[data-klead]').forEach(function(a){ a.onchange = function(){ S.klead = +a.dataset.klead; re(); }; });
   var rc = P.querySelector('#rcov'); if (rc) rc.onchange = function(){ S.recCov = +rc.value; re(); };
   var rm = P.querySelector('#rmax'); if (rm) rm.onchange = function(){ S.recMax = +rm.value; re(); };
   P.querySelectorAll('[data-head]').forEach(function(a){ a.onclick = function(){ var b = +a.dataset.head, i = S.heads.indexOf(b); if (i >= 0) S.heads.splice(i, 1); else S.heads.push(b); re(); }; });
