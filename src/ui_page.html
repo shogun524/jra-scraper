@@ -335,8 +335,27 @@ function pAI(R){
     h += '<tr>' + wk(R, n) + '<td style="font-weight:800">' + mk[n] + '</td><td class="rc"><b>' + nameOf(R, n) + '</b> ' + kesi(R, n) + udan(R, n) + '</td><td class="pc"><b>' + pct(w) + '</b><div class="bar"><i style="width:' + Math.round(w*100) + '%"></i></div></td><td><b>' + pct(Math.max(0, t3 - w), 0) + '</b></td><td>' + pct(t3, 0) + '</td></tr>'; });
   var MR2 = manOf(R);
   if (MR2 != null) h += '<div class="box"><div style="display:flex;justify-content:space-between;align-items:baseline"><span>' + (CFG.unit == '馬' ? '万馬券率' : '万車率') + '(3連単1万円以上)</span><b style="font-size:1.3rem;' + (MR2 >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(MR2, 0) + '</b></div><a class="old" style="margin:6px 0 0;text-align:left" data-gotool="man">' + (CFG.unit == '馬' ? '万馬券' : '万車') + '狙いの買い目を見る ›</a></div>';
-  return h + '</tbody></table><p class="note">1着率はAIの予想(' + (R.mode == 'odds' ? 'オッズとAIの合成' : 'オッズが出る前なのでAIだけ') + ')。2-3着は2着か3着に来る確率、3着内は3着以内に来る確率。' + (CFG.unit == '車' ? '<br><b>消し</b>: 3着内率10%未満(過去約5万レースで実際の3着内は5%前後、1着は0.5%)。<b>1着なし</b>: 1着率2%未満(実際の1着は1%未満。2・3着はある)。' : '') + '</p>' + leadTbl(R); }
+  return h + '</tbody></table><p class="note">1着率はAIの予想(' + (R.mode == 'odds' ? 'オッズとAIの合成' : 'オッズが出る前なのでAIだけ') + ')。2-3着は2着か3着に来る確率、3着内は3着以内に来る確率。' + (CFG.unit == '車' ? '<br><b>消し</b>: 3着内率10%未満(過去約5万レースで実際の3着内は5%前後、1着は0.5%)。<b>1着なし</b>: 1着率2%未満(実際の1着は1%未満。2・3着はある)。' : '') + '</p>' + leadTbl(R) + exTbl(R); }
 // 先頭車別(12/7): 1着の車を選ぶと、そのとき他の車が2着・3着に来る率(AIの3連単確率から)。列ごとに1位=赤・2位=うすい赤
+// 12/10: EXデータ(WINTICKETのEXデータを、自前の過去データ 2025/1〜2026/11中旬 で作り直したもの。tools/k_ex.py)
+var EXC = [['pos','位置別',['先頭','番手','3番手以降','単騎']], ['rt','レース種別',['予選','準決勝','決勝','シード戦','敗者戦']], ['bank','周長別',['333','400','500']],
+           ['wx','天候別',['晴れ','曇り','雨','雪']], ['slot','時間帯別',['モーニング','デイ','ナイター','ミッドナイト']], ['sen','戦法別',['ちぎり率','ちぎられ率']]];
+function exTbl(R){ var X = R.ex; if (!X) return ''; var N = nums(R);
+  var ci = Math.max(0, EXC.map(function(c){ return c[0]; }).indexOf(S.exc || 'pos')), C = EXC[ci], v = (C[2].indexOf(S.exv) >= 0) ? S.exv : C[2][0];
+  var h = '<h2 class="sec">EXデータ</h2><div class="pills">' + EXC.map(function(c){ return '<a data-exc="' + c[0] + '" class="' + (C[0] == c[0] ? 'on' : '') + '">' + c[1] + '</a>'; }).join('') + '</div>';
+  if (C[0] == 'sen') {
+    h += '<table class="t"><thead><tr><th>' + CFG.unit + '</th><th>選手</th><th>ちぎり率</th><th>ちぎられ率</th></tr></thead><tbody>';
+    N.forEach(function(n){ var t = X[n] || {}, a = t.lead || [0,0], b = t.led || [0,0];
+      var cc = function(x){ return '<td style="line-height:1.25">' + (x[1] ? pct(x[0] / x[1], 0) : '-') + '<br><small style="color:#999">(' + x[0] + '/' + x[1] + ')</small></td>'; };
+      h += '<tr>' + wk(R, n) + '<td class="rc"><b>' + nameOf(R, n) + '</b></td>' + cc(a) + cc(b) + '</tr>'; });
+    return h + '</tbody></table><p class="note"><b>ちぎり率</b>: ライン先頭で3着内に入ったとき、番手が着外だった割合(番手を置いていった)。<b>ちぎられ率</b>: 番手で、先頭が3着内なのに自分は着外だった割合(先頭についていけなかった)。かまし・つっぱり・飛びつき・競りはレース中の動きのデータが無いので出せません。</p>'; }
+  h += '<div class="pills">' + C[2].map(function(x){ return '<a data-exv="' + x + '" class="' + (x == v ? 'on' : '') + '">' + (C[0] == 'bank' ? x + 'm' : x) + '</a>'; }).join('') + '</div>';
+  h += '<table class="t"><thead><tr><th>' + CFG.unit + '</th><th>選手</th><th>1着</th><th>2着</th><th>3着</th><th>着外</th></tr></thead><tbody>';
+  var rows = N.map(function(n){ var x = ((X[n] || {})[C[0]] || {})[v] || [0,0,0,0], m = x[0] + x[1] + x[2] + x[3]; return {n:n, x:x, m:m}; });
+  var best = [0,1,2].map(function(i){ return Math.max.apply(null, rows.map(function(r){ return r.m >= 5 ? r.x[i] / r.m : 0; })); });
+  rows.forEach(function(r){ h += '<tr>' + wk(R, r.n) + '<td class="rc"><b>' + nameOf(R, r.n) + '</b></td>' + r.x.map(function(c, i){ var q = r.m ? c / r.m : null, hi = i < 3 && q != null && r.m >= 5 && q == best[i] && q > 0;
+      return '<td style="line-height:1.25' + (hi ? ';color:#C9362F;font-weight:700' : '') + '">' + (q == null ? '-' : pct(q, 0)) + '<br><small style="color:#999">(' + c + '/' + r.m + ')</small></td>'; }).join('') + '</tr>'; });
+  return h + '</tbody></table><p class="note">' + C[1] + '「' + (C[0] == 'bank' ? v + 'mバンク' : v) + '」のときの着順(WINTICKETのEXデータを、過去のレース結果から作り直したもの。' + (D && D.exa ? String(D.exa).slice(4,6) + '/' + String(D.exa).slice(6) : '') + 'まで)。赤字は5走以上の中で一番高い率。位置は並び予想の位置、時間帯はその日の1Rの時刻で決めています。AIに入れても予想はほとんど良くならなかったので(2026年で確認)、参考の表として出しています。</p>'; }
 function leadTbl(R){ var N = nums(R), J = R.j || []; if (!J.length) return '';
   var ld = (S.klead && N.indexOf(S.klead) >= 0) ? S.klead : fav(R), tot = 0, p2 = {}, p3 = {}, line = {};
   (R.nr || []).forEach(function(g, i){ g.forEach(function(c){ line[c] = i; }); });
@@ -472,6 +491,8 @@ function bind(R){
   P.querySelectorAll('[data-tool]').forEach(function(a){ a.onclick = function(){ S.tool = a.dataset.tool; re(); }; });
   P.querySelectorAll('[data-btsel]').forEach(function(a){ a.onchange = function(){ S[a.dataset.btsel] = a.value; re(); }; });
   P.querySelectorAll('[data-klead]').forEach(function(a){ a.onchange = function(){ S.klead = +a.dataset.klead; re(); }; });
+  P.querySelectorAll('[data-exc]').forEach(function(a){ a.onclick = function(){ S.exc = a.dataset.exc; re(); }; });
+  P.querySelectorAll('[data-exv]').forEach(function(a){ a.onclick = function(){ S.exv = a.dataset.exv; re(); }; });
   var rc = P.querySelector('#rcov'); if (rc) rc.onchange = function(){ S.recCov = +rc.value; re(); };
   var rm = P.querySelector('#rmax'); if (rm) rm.onchange = function(){ S.recMax = +rm.value; re(); };
   P.querySelectorAll('[data-head]').forEach(function(a){ a.onclick = function(){ var b = +a.dataset.head, i = S.heads.indexOf(b); if (i >= 0) S.heads.splice(i, 1); else S.heads.push(b); re(); }; });
