@@ -414,17 +414,23 @@ function pTool(R){
     S.recCov = S.recCov || .6; S.recMax = S.recMax || 4;
     h += btSel('recBt') + '<div class="sel2">' + H + 'が来たとき当たる見込み <select id="rcov">' + [.5,.6,.7,.8].map(function(c){ return '<option value="' + c + '"' + (S.recCov == c ? ' selected' : '') + '>' + Math.round(c * 100) + '%</option>'; }).join('') + '</select> ・ 1' + CFG.unit + 'あたり最大 <select id="rmax">' + [3,4,6,8].map(function(c){ return '<option' + (S.recMax == c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select> 点</div>';
     h += '<p class="note" style="padding-top:0">' + H + 'を選ぶと、その' + CFG.unit + (ord1 ? 'が1着' : 'を含む') + 'の目を、AIの当たる率が高い順に、「その' + CFG.unit + 'が来たとき当たる見込み」が目安に届くまで(1' + CFG.unit + 'あたり最大の点数まで)入れます(いくつ選んでもOK)。12/7に直しました: 前は合成オッズ3倍を守っていたので、本命が強いレースでは0〜1点しか入らず的中が低かった。2026年の約2万4千レース(1着率15%以上を全部頭)で、合成3倍: 平均5.7点・的中25%・回収71% → 見込み60%・最大4点: 平均8.0点・的中41%・回収77%。</p>';
+    if (ord1 && CFG.unit == '車' && R.ax != null) { S.axSel = S.axSel || 'auto';
+      h += '<div class="box" style="margin-top:6px;border-left:4px solid ' + (R.ax ? '#1F6FB2' : '#C9362F') + '"><b>本命 ' + sq(R, fav(R)) + ' は' + (R.ax ? '<span style="color:#1F6FB2">軸向き</span>' : '<span style="color:#C9362F">頭向き</span>') + '</b>'
+        + ' <select id="axsel" style="margin-left:6px">' + [['auto','自動'],['head','頭で買う'],['ax','軸で買う']].map(function(o){ return '<option value="' + o[0] + '"' + (S.axSel == o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'
+        + '<p class="note" style="padding:4px 0 0">' + (R.ax ? '最近(今場所・前場所)の3着内率がふだんより上がっていないので、1着固定より「1〜3着のどこか」で買います。' : '最近の3着内率がふだんより上がっているので、1着固定で買います。') + ' 2026年7〜11月の約1万レースで、本命の材料(AIの数字・オッズ・出走表の約60項目)から一番回収率が上がる決め方を探した結果です: 回収率 80.7%→81.7%、的中 43.7%→47.6%(点数は8.6→10.0点)。差は小さめです。</p></div>'; }
     N.slice().sort(function(a,b){ return (R._p1[b]||0)-(R._p1[a]||0); }).forEach(function(n){ var on = S.heads.indexOf(n) >= 0;
       h += '<div class="fb two" style="grid-template-columns:1fr 92px"><span class="nm">' + sq(R, n) + '<span>' + nameOf(R, n) + '<small>1着' + pct(R._p1[n], 0) + ' ・ 2-3着' + pct(Math.max(0, (R._t3[n]||0) - (R._p1[n]||0)), 0) + '</small></span></span><button class="tg' + (on ? ' on' : '') + '" data-head="' + n + '">' + (on ? H + 'から外す' : H + 'にする') + '</button></div>'; });
     var P = probs(R, bt), hasH = function(k){ var c = k.split('-').map(Number); return ord1 ? S.heads.indexOf(c[0]) >= 0 : c.some(function(b){ return S.heads.indexOf(b) >= 0; }); };
     var tk = [], odd = hasOdds(R, bt);
-    S.heads.forEach(function(hb){ var mine = Object.keys(P).filter(function(k){ var c = k.split('-').map(Number); return ord1 ? c[0] == hb : c.indexOf(hb) >= 0; }).sort(function(a,b){ return P[b]-P[a]; }), tot = 0, cv = 0, n = 0;
+    // 12/11: 本命が「軸向き」(R.ax=1)なら、3連単では本命を頭に固定せず、本命が1〜3着のどこかに入る目を(本命が3着内のときの60%まで・最大8点)
+    var fv = fav(R), axOn = ord1 && CFG.unit == '車' && (S.axSel == 'ax' || (S.axSel != 'head' && R.ax == 1)), isAx = function(hb){ return axOn && hb == fv; };
+    S.heads.forEach(function(hb){ var ax = isAx(hb), mine = Object.keys(P).filter(function(k){ var c = k.split('-').map(Number); return (ord1 && !ax) ? c[0] == hb : c.indexOf(hb) >= 0; }).sort(function(a,b){ return P[b]-P[a]; }), tot = 0, cv = 0, n = 0;
       mine.forEach(function(k){ tot += P[k]; });
-      mine.forEach(function(k){ if (n >= S.recMax || cv >= S.recCov * tot) return; if (tk.indexOf(k) < 0) tk.push(k); cv += P[k]; n++; }); });
+      mine.forEach(function(k){ if (n >= (ax ? 8 : S.recMax) || cv >= (ax ? .6 : S.recCov) * tot) return; if (tk.indexOf(k) < 0) tk.push(k); cv += P[k]; n++; }); });
     if (!S.heads.length) h += '<div class="empty">' + H + 'を選ぶと買い目が出ます</div>';
-    else { S.heads.forEach(function(hb){ var mine = tk.filter(function(k){ var c = k.split('-').map(Number); return ord1 ? c[0] == hb : c.indexOf(hb) >= 0; }), cv = 0; mine.forEach(function(k){ cv += P[k]||0; });
-        var base = ord1 ? R._p1[hb] : R._t3[hb];
-        h += '<p class="note" style="padding:6px 16px 0">' + sq(R, hb) + ' が' + H + 'のとき ' + mine.length + '点 ・ この' + CFG.unit + 'が' + (ord1 ? '1着' : '3着以内') + 'なら当たる見込み ' + pct(Math.min(1, cv / (base || 1)), 0) + '</p>'; });
+    else { S.heads.forEach(function(hb){ var ax = isAx(hb), mine = tk.filter(function(k){ var c = k.split('-').map(Number); return (ord1 && !ax) ? c[0] == hb : c.indexOf(hb) >= 0; }), cv = 0; mine.forEach(function(k){ cv += P[k]||0; });
+        var base = (ord1 && !ax) ? R._p1[hb] : R._t3[hb];
+        h += '<p class="note" style="padding:6px 16px 0">' + sq(R, hb) + ' が' + (ax ? '<b style="color:#1F6FB2">軸</b>(1〜3着のどこか)' : H) + 'のとき ' + mine.length + '点 ・ この' + CFG.unit + 'が' + ((ord1 && !ax) ? '1着' : '3着以内') + 'なら当たる見込み ' + pct(Math.min(1, cv / (base || 1)), 0) + '</p>'; });
       h += resBox(R, bt, tk); }
   } else if (S.tool == 'form') {
     var bt2 = S.ruBt, two = /^2|wide/.test(bt2), ord = bt2 == '3t', lab = ord ? ['1着','2着','3着'] : ['1頭目','2頭目','3頭目'];
@@ -494,6 +500,7 @@ function bind(R){
   P.querySelectorAll('[data-exc]').forEach(function(a){ a.onclick = function(){ S.exc = a.dataset.exc; re(); }; });
   P.querySelectorAll('[data-exv]').forEach(function(a){ a.onclick = function(){ S.exv = a.dataset.exv; re(); }; });
   var rc = P.querySelector('#rcov'); if (rc) rc.onchange = function(){ S.recCov = +rc.value; re(); };
+  var axs = P.querySelector('#axsel'); if (axs) axs.onchange = function(){ S.axSel = axs.value; re(); };
   var rm = P.querySelector('#rmax'); if (rm) rm.onchange = function(){ S.recMax = +rm.value; re(); };
   P.querySelectorAll('[data-head]').forEach(function(a){ a.onclick = function(){ var b = +a.dataset.head, i = S.heads.indexOf(b); if (i >= 0) S.heads.splice(i, 1); else S.heads.push(b); re(); }; });
   P.querySelectorAll('[data-f]').forEach(function(a){ a.onclick = function(){ var L = S.f[a.dataset.f], b = +a.dataset.b, i = L.indexOf(b); if (i >= 0) L.splice(i, 1); else L.push(b); re(); }; });
