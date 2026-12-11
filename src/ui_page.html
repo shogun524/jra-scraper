@@ -462,12 +462,38 @@ function pRes(R){ var r = resOrder(R) || [], py = resPay(R);
     + '<p class="note" style="padding:6px 0 0">AIの当たる率: この目 ' + pct(R._P[r.join('-')] || 0) + '</p>'
     + '<p class="note" style="padding:8px 0 0">AI本命 ' + fav(R) + '番は' + (r.indexOf(fav(R)) >= 0 ? (r.indexOf(fav(R)) + 1) + '着' : '4着以下') + '</p></div>'; }
 // 印刷用: 場を選ぶと、その場の全レースを出走表・AIの1着率・2-3着率・万車率つきで1枚ずつ並べる
+// 12/12: 印刷するレースを選ぶ(S.prOff に「印刷しない」レースを覚える)
+function selRaces(v){ return races().filter(function(r){ return r.v == v && !(S.prOff || {})[r.k]; }); }
+function prSel(v){ var L = races().filter(function(r){ return r.v == v; }), n = selRaces(v).length;
+  return '<p class="note" style="margin:6px 0 2px">印刷するレースを選ぶ(' + n + '/' + L.length + 'レース): <a data-prall="1" style="text-decoration:underline;cursor:pointer">全部</a> ・ <a data-prall="0" style="text-decoration:underline;cursor:pointer">なし</a></p><div class="pills">'
+    + L.map(function(R){ var on = !(S.prOff || {})[R.k]; return '<a data-prk="' + R.k + '" class="' + (on ? 'on' : '') + '">' + R.no + 'R</a>'; }).join('') + '</div>'; }
+// 選んだレースのPDF(pdf/r/レース_1.pdf=1枚1レース、_2.pdf=半分の大きさ)をスマホの中でつないで1つのPDFに(pdf-lib)
+function mergePdf(L, lay, ts){ var o = document.getElementById('mpdfo'); if (!L.length) { o.textContent = 'レースを選んでください'; return; }
+  o.textContent = 'PDFを作っています…';
+  var go = function(){ var PL = window.PDFLib, out;
+    PL.PDFDocument.create().then(function(d){ out = d;
+      return Promise.all(L.map(function(R){ return fetch('pdf/r/' + R.k + '_' + lay + '.pdf?t=' + (ts || '')).then(function(r){ return r.ok ? r.arrayBuffer() : null; }); })); })
+    .then(function(bufs){ var seq = Promise.resolve(), miss = 0, half = [];
+      bufs.forEach(function(b){ seq = seq.then(function(){ if (!b) { miss++; return; }
+        return PL.PDFDocument.load(b).then(function(src){
+          if (lay == '1') return out.copyPages(src, src.getPageIndices()).then(function(ps){ ps.forEach(function(p){ out.addPage(p); }); });
+          return out.embedPdf(src, [0]).then(function(e){ half.push(e[0]); }); }); }); });
+      return seq.then(function(){
+        if (lay == '2') { var W = 595.28, H = 841.89;
+          for (var i = 0; i < half.length; i += 2) { var pg = out.addPage([W, H]);
+            [half[i], half[i + 1]].forEach(function(e, j){ if (!e) return; var sc = Math.min(W / e.width, (H / 2) / e.height);
+              pg.drawPage(e, {x: (W - e.width * sc) / 2, y: H - (j + 1) * H / 2 + (H / 2 - e.height * sc) / 2, width: e.width * sc, height: e.height * sc}); }); } }
+        if (!out.getPageCount()) { o.textContent = '選んだレースのPDFがまだありません'; return; }
+        return out.save().then(function(bytes){ var url = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'}));
+          o.innerHTML = '<a class="btn" href="' + url + '" target="_blank" rel="noopener">できたPDFを開く(' + out.getPageCount() + '枚)</a>' + (miss ? ' <small>' + miss + 'レースはPDFがありませんでした</small>' : ''); }); }); })
+    .catch(function(e){ o.textContent = 'PDFを作れませんでした: ' + e; }); };
+  if (window.PDFLib) go(); else { var sc = document.createElement('script'); sc.src = 'pdf-lib.min.js'; sc.onload = go; sc.onerror = function(){ o.textContent = 'PDFの道具を読み込めませんでした'; }; document.head.appendChild(sc); } }
 function printPage(v){
   var VS = []; races().forEach(function(r){ if (VS.indexOf(r.v) < 0) VS.push(r.v); }); v = v || VS[0];
-  var h = '<div class="noprint"><h2 class="sec">印刷用</h2><div class="pills">' + VS.map(function(x){ return '<a href="#print&v=' + encodeURIComponent(x) + '" class="' + (x == v ? 'on' : '') + '">' + x + '</a>'; }).join('') + '</div><button class="btn" id="pgo">印刷する</button><p class="note">押すとブラウザの印刷画面が出ます(うまく出ないときは、ブラウザのメニューの「共有」→「プリント」か、下のPDF)。</p><div id="pdfl"></div></div>';
-  races().filter(function(r){ return r.v == v; }).forEach(function(R){ prep(R); var N = nums(R), ord = N.slice().sort(function(a,b){ return (R._p1[b]||0)-(R._p1[a]||0); }), MK = ['◎','○','▲','△','×'], mk = {}; ord.forEach(function(n, i){ mk[n] = MK[i] || ''; });
+  var h = '<div class="noprint"><h2 class="sec">印刷用</h2><div class="pills">' + VS.map(function(x){ return '<a href="#print&v=' + encodeURIComponent(x) + '" class="' + (x == v ? 'on' : '') + '">' + x + '</a>'; }).join('') + '</div>' + prSel(v) + '<button class="btn" id="pgo">印刷する</button><p class="note">押すとブラウザの印刷画面が出ます(うまく出ないときは、ブラウザのメニューの「共有」→「プリント」か、下のPDF)。</p><div id="pdfl"></div></div>';
+  races().filter(function(r){ return r.v == v; }).forEach(function(R){ prep(R); var off = !!(S.prOff || {})[R.k], N = nums(R), ord = N.slice().sort(function(a,b){ return (R._p1[b]||0)-(R._p1[a]||0); }), MK = ['◎','○','▲','△','×'], mk = {}; ord.forEach(function(n, i){ mk[n] = MK[i] || ''; });
     var mr = manOf(R), E = {}; (R.ent || []).forEach(function(e){ E[e.c] = e; });
-    h += '<div class="pr"><div class="prh"><b>' + R.v + ' ' + R.no + 'R</b> <span>' + (R.t || '') + '</span> <span>締切 ' + (R.dl || '') + '</span>' + (mr != null ? ' <span>' + (CFG.unit == '馬' ? '万馬券率' : '万車率') + ' ' + pct(mr, 0) + '</span>' : '') + (R.nr ? ' <span>並び ' + R.nr.map(function(g){ return g.join(''); }).join(' / ') + '</span>' : '') + '</div>';
+    h += '<div class="pr' + (off ? ' noprint' : '') + '"' + (off ? ' style="opacity:.3"' : '') + '><div class="prh"><b>' + R.v + ' ' + R.no + 'R</b>' + (off ? ' <small>(印刷しない)</small>' : '') + ' <span>' + (R.t || '') + '</span> <span>締切 ' + (R.dl || '') + '</span>' + (mr != null ? ' <span>' + (CFG.unit == '馬' ? '万馬券率' : '万車率') + ' ' + pct(mr, 0) + '</span>' : '') + (R.nr ? ' <span>並び ' + R.nr.map(function(g){ return g.join(''); }).join(' / ') + '</span>' : '') + '</div>';
     h += '<table class="t pt"><thead><tr><th>印</th><th>番</th><th>名前</th><th>' + (CFG.unit == '馬' ? '騎手・性齢・斤量' : '級班・脚質・位置') + '</th><th>' + (CFG.unit == '馬' ? '単勝(人気)' : '得点') + '</th><th>1着率</th><th>2-3着</th><th>' + (CFG.unit == '馬' ? '前走' : '今場所') + '</th></tr></thead><tbody>';
     N.forEach(function(n){ var e = E[n] || {}, c = (R.cars || []).filter(function(x){ return x[0] == n; })[0] || [];
       var sub = CFG.unit == '馬' ? (c[2] || '') + ' ' + (e.sa || '') + ' ' + v1(e.kg) : (c[2] || '') + ' ' + (e.tac || '') + ' ' + (e.pos || '');
@@ -477,9 +503,13 @@ function printPage(v){
     h += '</tbody></table></div>'; });
   document.getElementById('app').innerHTML = h;
   document.getElementById('pgo').addEventListener('click', function(){ window.print(); });
+  document.querySelectorAll('[data-prk]').forEach(function(a){ a.onclick = function(){ S.prOff = S.prOff || {}; var k = a.dataset.prk; if (S.prOff[k]) delete S.prOff[k]; else S.prOff[k] = 1; printPage(v); }; });
+  document.querySelectorAll('[data-prall]').forEach(function(a){ a.onclick = function(){ S.prOff = S.prOff || {}; var on = a.dataset.prall == '1';
+    races().filter(function(r){ return r.v == v; }).forEach(function(R){ if (on) delete S.prOff[R.k]; else S.prOff[R.k] = 1; }); printPage(v); }; });
   // 12/12: 前もって作ってあるPDF(pdf/index.json があるサイトだけ)。スマホはPDFを開いて「共有」→「プリント」が一番確実
   fetch('pdf/index.json', {cache: 'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(J){ var el = document.getElementById('pdfl'); if (!J || !el || !J.files) return;
-    el.innerHTML = '<h2 class="sec">PDFで印刷(スマホはこちらが確実)</h2><div class="pills">' + J.files.map(function(f){ return '<a href="pdf/' + encodeURIComponent(f.file) + '?t=' + (J.ts || '') + '" target="_blank" rel="noopener">' + f.label + ' <small>(' + f.pages + '枚)</small></a>'; }).join('') + '</div><p class="note">開いたPDFを「共有」→「プリント」で印刷できます。' + (J.made ? J.made + 'に作ったもの(前日の夜の予想。当日のオッズは入っていません)。' : '') + '</p>'; }).catch(function(){}); }
+    el.innerHTML = '<h2 class="sec">PDFで印刷(スマホはこちらが確実)</h2><div class="pills">' + J.files.map(function(f){ return '<a href="pdf/' + encodeURIComponent(f.file) + '?t=' + (J.ts || '') + '" target="_blank" rel="noopener">' + f.label + ' <small>(' + f.pages + '枚)</small></a>'; }).join('') + '</div>' + (J.per_race ? '<div style="margin-top:6px"><b>選んだレースだけのPDF</b>(上で選んだ' + selRaces(v).length + 'レース): <a class="btn ghost" data-mpdf="1">1枚1レース</a> <a class="btn ghost" data-mpdf="2">2レースで1枚</a> <span id="mpdfo"></span></div>' : '') + '<p class="note">開いたPDFを「共有」→「プリント」で印刷できます。' + (J.made ? J.made + 'に作ったもの(前日の夜の予想。当日のオッズは入っていません)。' : '') + '</p>';
+    el.querySelectorAll('[data-mpdf]').forEach(function(a){ a.onclick = function(){ mergePdf(selRaces(v), a.dataset.mpdf, J.ts); }; }); }).catch(function(){}); }
 function resultsPage(){ var rs = races().filter(function(r){ return resOrder(r); }), h = '<h2 class="sec">レース結果(' + md(D.date) + ')</h2>';
   if (!rs.length) { document.getElementById('app').innerHTML = h + '<div class="empty">まだ結果の出たレースはありません</div>'; return; }
   // 12/7: 場ごとに。上のボタンで場を選ぶ(「全場」は場ごとに見出しをつけて並べる)
