@@ -201,7 +201,7 @@ function racePage(k){
   document.getElementById('app').innerHTML = h;
   document.querySelectorAll('[data-tab]').forEach(function(a){ a.onclick = function(){ S.tab = a.dataset.tab; racePage(k); }; });
   document.getElementById('vsel').onchange = function(){ location.hash = 'k=' + nearest(this.value); };
-  document.getElementById('pnow').addEventListener('click', function(){ S.tab = 'card'; racePage(k); setTimeout(function(){ window.print(); }, 150); });
+  document.getElementById('pnow').addEventListener('click', function(){ S.tab = 'card'; racePage(k); window.print(); });   // 12/12: iPhoneは押した直後に呼ばないと印刷画面が出ない
   var on = document.querySelector('.rtabs a.on'); if (on) on.scrollIntoView({inline:'center', block:'nearest'});
   bind(R); }
 function pane(R){ return S.tab == 'tk' ? pTk(R) : S.tab == 'card' ? pCard(R) : S.tab == 'odds' ? pOdds(R) : S.tab == 'tool' ? pTool(R) : S.tab == 'res' ? pRes(R) : pAI(R); }
@@ -464,7 +464,7 @@ function pRes(R){ var r = resOrder(R) || [], py = resPay(R);
 // 印刷用: 場を選ぶと、その場の全レースを出走表・AIの1着率・2-3着率・万車率つきで1枚ずつ並べる
 function printPage(v){
   var VS = []; races().forEach(function(r){ if (VS.indexOf(r.v) < 0) VS.push(r.v); }); v = v || VS[0];
-  var h = '<div class="noprint"><h2 class="sec">印刷用</h2><div class="pills">' + VS.map(function(x){ return '<a href="#print&v=' + encodeURIComponent(x) + '" class="' + (x == v ? 'on' : '') + '">' + x + '</a>'; }).join('') + '</div><button class="btn" id="pgo">印刷する</button><p class="note">押すとブラウザの印刷画面が出ます(うまく出ないときは、ブラウザのメニューの「共有」→「プリント」)。</p></div>';
+  var h = '<div class="noprint"><h2 class="sec">印刷用</h2><div class="pills">' + VS.map(function(x){ return '<a href="#print&v=' + encodeURIComponent(x) + '" class="' + (x == v ? 'on' : '') + '">' + x + '</a>'; }).join('') + '</div><button class="btn" id="pgo">印刷する</button><p class="note">押すとブラウザの印刷画面が出ます(うまく出ないときは、ブラウザのメニューの「共有」→「プリント」か、下のPDF)。</p><div id="pdfl"></div></div>';
   races().filter(function(r){ return r.v == v; }).forEach(function(R){ prep(R); var N = nums(R), ord = N.slice().sort(function(a,b){ return (R._p1[b]||0)-(R._p1[a]||0); }), MK = ['◎','○','▲','△','×'], mk = {}; ord.forEach(function(n, i){ mk[n] = MK[i] || ''; });
     var mr = manOf(R), E = {}; (R.ent || []).forEach(function(e){ E[e.c] = e; });
     h += '<div class="pr"><div class="prh"><b>' + R.v + ' ' + R.no + 'R</b> <span>' + (R.t || '') + '</span> <span>締切 ' + (R.dl || '') + '</span>' + (mr != null ? ' <span>' + (CFG.unit == '馬' ? '万馬券率' : '万車率') + ' ' + pct(mr, 0) + '</span>' : '') + (R.nr ? ' <span>並び ' + R.nr.map(function(g){ return g.join(''); }).join(' / ') + '</span>' : '') + '</div>';
@@ -476,7 +476,10 @@ function printPage(v){
       h += '<tr><td><b>' + mk[n] + '</b></td>' + wk(R, n) + '<td style="text-align:left">' + nameOf(R, n) + '</td><td style="text-align:left"><small style="display:inline">' + sub + '</small></td><td>' + x2 + '</td><td><b>' + pct(R._p1[n], 0) + '</b></td><td>' + pct(Math.max(0, (R._t3[n]||0) - (R._p1[n]||0)), 0) + '</td><td>' + x3 + '</td></tr>'; });
     h += '</tbody></table></div>'; });
   document.getElementById('app').innerHTML = h;
-  document.getElementById('pgo').addEventListener('click', function(){ window.print(); }); }
+  document.getElementById('pgo').addEventListener('click', function(){ window.print(); });
+  // 12/12: 前もって作ってあるPDF(pdf/index.json があるサイトだけ)。スマホはPDFを開いて「共有」→「プリント」が一番確実
+  fetch('pdf/index.json', {cache: 'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(J){ var el = document.getElementById('pdfl'); if (!J || !el || !J.files) return;
+    el.innerHTML = '<h2 class="sec">PDFで印刷(スマホはこちらが確実)</h2><div class="pills">' + J.files.map(function(f){ return '<a href="pdf/' + encodeURIComponent(f.file) + '?t=' + (J.ts || '') + '" target="_blank" rel="noopener">' + f.label + ' <small>(' + f.pages + '枚)</small></a>'; }).join('') + '</div><p class="note">開いたPDFを「共有」→「プリント」で印刷できます。' + (J.made ? J.made + 'に作ったもの(前日の夜の予想。当日のオッズは入っていません)。' : '') + '</p>'; }).catch(function(){}); }
 function resultsPage(){ var rs = races().filter(function(r){ return resOrder(r); }), h = '<h2 class="sec">レース結果(' + md(D.date) + ')</h2>';
   if (!rs.length) { document.getElementById('app').innerHTML = h + '<div class="empty">まだ結果の出たレースはありません</div>'; return; }
   // 12/7: 場ごとに。上のボタンで場を選ぶ(「全場」は場ごとに見出しをつけて並べる)
