@@ -63,9 +63,10 @@ def jra_odds(day, name):
         no = re.sub(r"\D", "", c[0].get_text(strip=True))
         tx = c[1].get_text(" ", strip=True)
         m = re.search(r"^(\S+)\s+(\d+(?:\.\d)?)\s*\(\s*(\d+)\s*番人気", tx)
+        cn = re.search(r"\(([A-Z]{2,3})\)\s*父", tx)   # 調教国
         kana = tx.split()[0] if tx else ""
         if no:
-            out[int(no)] = (float(m.group(2)) if m else None, int(m.group(3)) if m else None, kana)
+            out[int(no)] = (float(m.group(2)) if m else None, int(m.group(3)) if m else None, kana, cn.group(1) if cn else "")
     return out, url
 
 
@@ -118,7 +119,9 @@ def main():
         ai = dict(zip(nums, g["ai"]))
         mode = "ai"
         if od and all(od.get(k, (None,))[0] for k in nums):
-            q = {k: 1 / od[k][0] for k in nums}; s = sum(q.values()); q = {k: v / s for k, v in q.items()}
+            # JRAの売り場は日本馬が買われすぎ: 2024〜2026年にJRAが売った香港の10レースで、日本で調教された馬の(オッズからの1着率)は
+            # 香港の売り場の約2倍(log比 +0.67、21頭で1勝もしていない)。日本馬は exp(-0.67) 倍して、香港の売り場の見方に直す
+            q = {k: (1 / od[k][0]) * (np.exp(-0.67) if od[k][3] == "JPN" else 1.0) for k in nums}; s = sum(q.values()); q = {k: v / s for k, v in q.items()}
             z = {k: w[0] * np.log(q[k]) + w[1] * np.log(max(ai[k], 1e-6)) for k in nums}
             m = max(z.values()); e = {k: np.exp(v - m) for k, v in z.items()}; s = sum(e.values()); p = {k: v / s for k, v in e.items()}
             mode = "odds"
