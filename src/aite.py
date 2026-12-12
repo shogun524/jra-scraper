@@ -72,7 +72,7 @@ def build_data(df, tan, today, res=None, extra=None):
         races.append(dict(
             k=str(rid), v=TRACK_NAMES.get(tc, tc), vi=tracks.index(tc), no=int(g["race_number"].iloc[0]),
             t=str(g["race_name"].iloc[0]) if "race_name" in g.columns else "", dl=str(g["post_time"].iloc[0] or ""),
-            mode="odds" if od else "ai", g=0, res=(res or {}).get(str(rid)),
+            mode="odds" if od else ("yoso" if ("odds_src" in g.columns and (g["odds_src"].astype(str) == "yoso").any()) else "ai"), g=0, res=(res or {}).get(str(rid)),
             o3f=((extra or {}).get("trio") or {}).get(str(rid), {}), ou=((extra or {}).get("uren") or {}).get(str(rid), {}),
             ow=((extra or {}).get("wide") or {}).get(str(rid), {}),
             cars=[[int(r["umaban"]), str(r.get("horse") or ""), str(r.get("jockey") or "")] for _, r in g.iterrows()],

@@ -20,6 +20,7 @@ JSONを再帰的に走査して取り出す方式にしている。
 import json
 import re
 
+LAST_STATUS = {}   # 12/12: レースごとのAPIの status(yoso=netkeibaの予想オッズ、middle/result=本物のオッズ)
 ODDS_API = "https://race.netkeiba.com/api/api_get_jra_odds.html?race_id={race_id}&type=1&action=init"  # action=init が無いと「前回からの差分」扱いで空が返ることがある(前日オッズで判明)
 
 
@@ -204,6 +205,10 @@ def fetch_win_place_http(race_id: str, log=print, timeout: int = 15):
         log(f"    オッズAPI呼び出し失敗 [{race_id}]: {e}")
         return {}, {}
     win, place = {}, {}
+    try:
+        LAST_STATUS[race_id] = str(json.loads(raw).get("status") or "")
+    except Exception:  # noqa: BLE001
+        LAST_STATUS[race_id] = ""
     try:
         data = json.loads(raw).get("data")
         od = (data or {}).get("odds") or {}

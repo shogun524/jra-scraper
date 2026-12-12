@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(__file__))
-from fetch_odds import fetch_odds_http, fetch_win_place_http  # noqa: F401
+from fetch_odds import LAST_STATUS, fetch_odds_http, fetch_win_place_http  # noqa: F401
 import market_model  # noqa: E402
 
 JST = timezone(timedelta(hours=9))
@@ -115,10 +115,18 @@ def main():
         print("発走前のレースがないため、更新するものはありません。")
         return 2
     updated_races = 0
+    yoso = {}
     for rid in race_ids:
         odds, place = fetch_win_place_http(rid)
+        st = LAST_STATUS.get(rid, "")
         if odds:
             mask = df["race_id"].astype(str) == rid
+            # 12/12: 発売前は netkeiba の予想オッズ(status=yoso)が返る。どちらかを覚えておく(ページに「予想オッズ」と出す・あとで当たり具合を確かめる)
+            if "odds_src" not in df.columns:
+                df["odds_src"] = ""
+            df.loc[mask, "odds_src"] = "yoso" if st == "yoso" else "real"
+            if st == "yoso":
+                yoso[rid] = {"ts": now.strftime("%Y-%m-%d %H:%M"), "odds": {str(k): v for k, v in odds.items()}}
             new = df.loc[mask, "umaban"].map(lambda u: odds.get(int(u)) if pd.notna(u) else None)
             # 取れた馬だけ上書きし、取れなかった馬は既存値を残す
             df.loc[mask, "odds_win"] = new.where(new.notna(), df.loc[mask, "odds_win"])
@@ -134,6 +142,17 @@ def main():
 
     df = recompute_odds_columns(df)
     df.to_csv(args.csv, index=False)
+    if yoso:   # 予想オッズの記録(本物のオッズが出る前の最後の値が残る)。あとで「予想オッズ・AI・本物のオッズ」の当たり具合を比べる
+        import json as _json
+        yp = os.path.join(os.path.dirname(os.path.abspath(args.csv)), "odds_history", f"yoso_{race_day}.json")
+        try:
+            old = _json.load(open(yp, encoding="utf-8"))
+        except (OSError, ValueError):
+            old = {}
+        old.update(yoso)
+        os.makedirs(os.path.dirname(yp), exist_ok=True)
+        _json.dump(old, open(yp, "w", encoding="utf-8"), ensure_ascii=False)
+        print(f"予想オッズ {len(yoso)}レース分を {yp} に記録")
     print(f"完了: {updated_races}/{len(race_ids)} レースのオッズを更新しました")
     return 0
 
