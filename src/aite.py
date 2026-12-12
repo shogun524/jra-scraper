@@ -102,6 +102,16 @@ def write(pred_csv, site):
                 res[str(rid)] = [int(x) for x in g["umaban"][:3]]
     except (OSError, ValueError, KeyError):
         pass
+    # 12/12: 払戻(live_results.py / fetch_results.py が history/payouts_<日付>.csv に書く) → res = {order, pay(3連単), p3f(3連複)}
+    try:
+        pp = pd.read_csv(os.path.join(site, "history", f"payouts_{day}.csv"), dtype={"race_id": str})
+        for rid, g in pp.groupby("race_id"):
+            if str(rid) not in res:
+                continue
+            m = lambda bt: int(g.loc[g["bet_type"] == bt, "payout"].max()) if (g["bet_type"] == bt).any() else None  # noqa: E731
+            res[str(rid)] = {"order": res[str(rid)], "pay": m("3連単"), "p3f": m("3連複"), "pu": m("馬連")}
+    except (OSError, ValueError, KeyError):
+        pass
     # 12/5: 3連複(trio_latest)・馬連とワイド(latest_<日付>.csv)のオッズも(おまかせ・フォーメの券種切り替え用)
     extra = {"trio": {}, "uren": {}, "wide": {}}
     try:
