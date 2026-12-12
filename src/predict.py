@@ -480,7 +480,7 @@ def predict(entries_csv: str, out_csv: str = "data/predictions.csv"):
                          "recent5_style_ratio", "jockey_winrate", "trainer_winrate", "last_race_finish",
                          "distance_change_from_last", "weight_carry_change_from_last",
                          # オッズ+補正モデル(market_model.py)の要素。オッズ更新のたびに印を作り直すので残す
-                         "prev_popularity", "prev2_finish", "prev_c4_minus_fin", "field_size_change",
+                         "prev_popularity", "prev2_finish", "prev_c4_minus_fin", "field_size_change", "prev_c1_rel", "prev_l3rank_rel",
                          "jockey_trainer_combo_winrate", "rule_rank", "rule_score",
                          # 新聞(印刷)用: スピード指数(過去3走の最高・前走・同じ芝ダの最高)と上がりの速さ
                          "s_best3", "s1", "s_best_sf", "l3z_best3", "h3_best_margin"]:

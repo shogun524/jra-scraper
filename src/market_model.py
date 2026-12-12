@@ -30,7 +30,11 @@ MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "dat
 
 FEATS = ["recent5_top3rate", "recent5_avg_finish", "last_race_finish", "prev_popularity", "prev2_finish",
          "dist_aptitude_top3rate", "jockey_winrate", "age_n", "is_female", "jockey_trainer_combo_winrate",
-         "career_starts", "prev_c4_minus_fin", "field_size_change"]
+         "career_starts", "prev_c4_minus_fin", "field_size_change",
+         # 12/12: 前走の「走りの中身」(着順には出ない部分): スタートの速さ(最初のコーナーの位置÷頭数)と終いの脚(上がり3Fの順位÷頭数)。
+         #   past_features.py と同じ作り方。2012〜2022年で学習・2023年〜で確認(自前の確かめ): 外れ具合 1.90893→1.90812(小さいが改善)
+         "prev_c1_rel", "prev_l3rank_rel"]
+PAST_FEATS = ("prev_c1_rel", "prev_l3rank_rel")
 MARKS = {1: "◎", 2: "○", 3: "▲", 4: "△", 5: "△"}
 VALUE_RATIO = 1.15   # オッズの見込みよりこれ以上高く見ている馬を「妙味」とする
 
@@ -49,6 +53,22 @@ def add_prev_features(F: pd.DataFrame) -> pd.DataFrame:
     return F
 
 
+def add_past(F: pd.DataFrame) -> pd.DataFrame:
+    """前走のスタート位置・上がり順位(past_features.py の表から。予想のときは predict.py が同じ列を作る)"""
+    rr = os.environ.get("RACE_RESULT", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "race_result_merged.csv"))
+    if not os.path.exists(rr):
+        print(f"[WARN] {rr} が無いので {PAST_FEATS} は使えません"); return F
+    import past_features
+    tab = past_features.run_table(rr)[["horse", "dd"] + list(PAST_FEATS)].dropna(subset=["dd"]).sort_values("dd")
+    tab["horse"] = tab["horse"].astype(str); tab["dd"] = tab["dd"].astype("datetime64[ns]")
+    L = pd.DataFrame({"_i": np.arange(len(F)), "_dd": pd.to_datetime(F["race_date"]).astype("datetime64[ns]").values, "horse": F["horse"].astype(str).values}).sort_values("_dd")
+    m = pd.merge_asof(L, tab, left_on="_dd", right_on="dd", by="horse", allow_exact_matches=False).set_index("_i").reindex(np.arange(len(F)))
+    F = F.copy()
+    for c in PAST_FEATS:
+        F[c] = m[c].values
+    return F
+
+
 def common_features(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     df["age_n"] = pd.to_numeric(df.get("age"), errors="coerce")
@@ -60,8 +80,10 @@ def common_features(df: pd.DataFrame) -> pd.DataFrame:
 def _design(df, spec):
     cols = [np.log(1 / df["odds_win"].astype(float).values)]
     for f in spec["feats"]:
-        x = (pd.to_numeric(df[f], errors="coerce").astype(float).values if f in df.columns
-             else np.full(len(df), np.nan))
+        if f not in df.columns:   # 12/12: 列ごと無い(古い予想ファイル)ときは「平均」と同じ扱い(欠損の印も付けない)
+            cols.append(np.zeros(len(df))); cols.append(np.zeros(len(df)))
+            continue
+        x = pd.to_numeric(df[f], errors="coerce").astype(float).values
         mu, sd = spec["mu"][f], spec["sd"][f]
         z = np.clip(np.where(np.isnan(x), 0, (x - mu) / sd), -4, 4)
         cols.append(z)
@@ -98,9 +120,10 @@ def _fit_market(d):
 def fit(features_parquet, out_json, test_from="2023-01-01"):
     cols = ["race_id", "race_date", "horse", "umaban", "finish", "odds_win", "popularity", "corner4", "field_size",
             "age", "sex"] + [f for f in FEATS if f not in ("prev_popularity", "prev2_finish", "prev_c4_minus_fin",
-                                                           "field_size_change", "age_n", "is_female")]
+                                                           "field_size_change", "age_n", "is_female") + PAST_FEATS]
     F = pd.read_parquet(features_parquet, columns=list(dict.fromkeys(cols)))
     F = add_prev_features(F)
+    F = add_past(F)
     F = F[(F["race_date"] >= "2012-01-01") & F["odds_win"].notna() & (F["odds_win"] > 0) & F["finish"].notna()]
     F = common_features(F)
     F["y"] = (F["finish"] == 1).astype(float)
