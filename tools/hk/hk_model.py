@@ -17,7 +17,8 @@ import pandas as pd
 FEATS = ["rtg", "rtg_rel", "rtg_rk", "wt", "wt_rel", "draw", "draw_rel", "fs", "dist", "aw", "hv", "cls_n", "rt_hi",
          "n_runs", "win_rate", "top3_rate", "last1", "last2", "last3", "avg3", "lbw1", "lbw_avg3", "days", "odds1", "logodds1",
          "rtg_chg", "cls_chg", "dist_chg", "hwt", "hwt_chg", "jk_wr", "jk_n", "tr_wr", "tr_n", "same_dist_wr", "same_dist_n",
-         "visitor", "age_run", "jk_rel", "tr_rel", "best_rtg", "rtg_vs_best", "early1", "early_avg3", "rel_odds1"]
+         "visitor", "age_run", "jk_rel", "tr_rel", "best_rtg", "rtg_vs_best", "early1", "early_avg3", "rel_odds1",
+         "spd1", "spd_best3", "spd_avg3", "spd_rel", "spd_best_rel"]
 
 
 def lbw_num(s):
@@ -82,6 +83,16 @@ def build(runs, races, hh, card=None):
     # 遠征馬: 調教師が香港で30走未満(海外の調教師)
     tn = r.groupby("trainer")["no"].transform("size")
     r["visitor"] = (tn < 30).astype(float)
+    # スピード指数: タイムを、同じ場・コース・距離・馬場の(その年までの)平均と比べ、1秒あたり距離で割る(速いほど大きい)
+    tm = r["time"].astype(str).str.extract(r"(?:(\d+)[:.])?(\d+)\.(\d+)$")
+    r["secs"] = pd.to_numeric(tm[0], errors="coerce").fillna(0) * 60 + pd.to_numeric(tm[1], errors="coerce") + pd.to_numeric(tm[2], errors="coerce") / 100
+    if "going" not in r:
+        r["going"] = ""
+    key = [r["venue"], r["aw"], r["dist"]]
+    r["spd_raw"] = r["secs"] / r["dist"] * 1000
+    base = r.groupby(["venue", "aw", "dist"])["spd_raw"].transform("median")
+    sd = r.groupby(["venue", "aw", "dist"])["spd_raw"].transform("std")
+    r["spd"] = -(r["spd_raw"] - base) / sd
     r = r.sort_values(["code", "date"])
     g = r.groupby("code")
     sh = lambda c, k=1: g[c].shift(k)  # noqa: E731
@@ -98,6 +109,8 @@ def build(runs, races, hh, card=None):
     r["hwt_chg"] = r["hwt"] - sh("hwt")
     r["best_rtg"] = g["rtg"].cummax(); r["rtg_vs_best"] = r["rtg"] - r["best_rtg"]
     r["age_run"] = r["n_runs"]
+    r["spd1"] = sh("spd"); sp3 = pd.concat([sh("spd", k) for k in (1, 2, 3)], axis=1)
+    r["spd_best3"] = sp3.max(axis=1); r["spd_avg3"] = sp3.mean(axis=1)
     # 同じくらいの距離での勝率
     r["db"] = pd.cut(r["dist"], [0, 1100, 1300, 1500, 1700, 1900, 2100, 9999], labels=False)
     gd = r.groupby(["code", "db"])
@@ -120,6 +133,7 @@ def build(runs, races, hh, card=None):
     r["wt_rel"] = r["wt"] - gr["wt"].transform("mean"); r["draw_rel"] = r["draw"] / r["fs"]
     r["jk_rel"] = r["jk_wr"] - gr["jk_wr"].transform("mean"); r["tr_rel"] = r["tr_wr"] - gr["tr_wr"].transform("mean")
     r["rel_odds1"] = r["logodds1"] - gr["logodds1"].transform("mean")
+    r["spd_rel"] = r["spd_avg3"] - gr["spd_avg3"].transform("mean"); r["spd_best_rel"] = r["spd_best3"] - gr["spd_best3"].transform("mean")
     return r
 
 
