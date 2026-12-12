@@ -91,7 +91,7 @@ def nk_odds(day, rno):
         return {}, ""
     # 調教国: 出馬表の厩舎が「美浦」「栗東」なら日本馬
     jp, kana = set(), {}
-    sh = get(f"https://race.netkeiba.com/race/shutuba_abroad.html?race_id={rid}", enc="euc-jp")
+    sh = get(f"https://race.netkeiba.com/race/shutuba_abroad.html?race_id={rid}", enc="utf-8")
     if sh:
         from bs4 import BeautifulSoup
         for tr in BeautifulSoup(sh, "html.parser").select("tr.HorseList"):
