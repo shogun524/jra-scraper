@@ -1,0 +1,59 @@
+name: 香港の馬のページを集める
+on:
+  workflow_dispatch: {}
+  push:
+    paths: ['tools/hk/horses_go.txt']
+permissions:
+  contents: write
+jobs:
+  ids:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: hkdata}
+      - run: |
+          python3 - <<'PY'
+          import csv, glob
+          first = {}
+          for f in sorted(glob.glob("results/runs_*.csv")):
+              for r in csv.DictReader(open(f, encoding="utf-8")):
+                  c = r.get("code") or ""
+                  if len(c) == 4 and c not in first: first[c] = int(r["date"][:4])
+          ids = sorted(first.items())
+          n = 8
+          for i in range(n):
+              open(f"ids_{i}.txt", "w").write("".join(f"{c} {y}\n" for c, y in ids[i::n]))
+          print(len(ids), "horses")
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: ids, path: 'ids_*.txt'}
+  part:
+    needs: ids
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: {part: [0,1,2,3,4,5,6,7]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q requests beautifulsoup4
+      - uses: actions/download-artifact@v4
+        with: {name: ids}
+      - run: mkdir -p out && python tools/hk/scrape_horses.py ids_${{ matrix.part }}.txt out/horses_${{ matrix.part }}.csv
+      - uses: actions/upload-artifact@v4
+        with: {name: 'hh-${{ matrix.part }}', path: out/}
+  save:
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: hkdata}
+      - uses: actions/download-artifact@v4
+        with: {path: art, pattern: 'hh-*', merge-multiple: true}
+      - run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          mkdir -p horses; cp art/*.csv horses/
+          git add -A horses; git commit -qm "香港の馬 $(date -u +%FT%TZ)" && git push origin hkdata
