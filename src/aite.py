@@ -56,10 +56,16 @@ def build_data(df, tan, today, res=None, extra=None):
         p = {k: v / z for k, v in p.items()}
         od = (tan.get(str(rid)) or {}).get("odds") or {}
         j = []
+        # 12/12: 2着・3着は人気馬を割り引く(ハーヴィル式のままだと、人気馬の3着内率が高すぎ・人気薄が低すぎた。
+        #   2023〜2026年の約1.3万レース(オッズからの1着率)で、3着内率88%と出た馬が実際は78〜80%、7%の馬が9.5〜9.8%。
+        #   2着は1着率^0.838、3着は^0.713 で分けると、23〜24年・25〜26年とも実際とほぼ同じ(86%→83〜84%、7%→7%))
+        a2 = {k: v ** 0.838 for k, v in p.items()}; a3 = {k: v ** 0.713 for k, v in p.items()}
+        S2, S3 = sum(a2.values()), sum(a3.values())
         for a, b, c in itertools.permutations(p, 3):
-            if p[a] + p[b] >= 0.999:
+            d2, d3 = S2 - a2[a], S3 - a3[a] - a3[b]
+            if d2 <= 0 or d3 <= 0:
                 continue
-            q = p[a] * p[b] / (1 - p[a]) * p[c] / (1 - p[a] - p[b])
+            q = p[a] * a2[b] / d2 * a3[c] / d3
             o = od.get(f"{a}-{b}-{c}")
             j.append([a, b, c, round(q * 1e5), round(float(o), 1) if o else 0])
         tc = str(g["track_code"].iloc[0]).zfill(2)

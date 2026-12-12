@@ -131,18 +131,21 @@ def _card(rid, g, trio, prm, past=None, bias=None, ped=None, pairs=None):
     _sp = (_sp / _sp.sum()) if _sp.sum() else _sp
     site_p = {int(u): float(v) for u, v in zip(g["umaban"], _sp.fillna(0))}
     _ord = sorted(site_p, key=lambda u: -site_p[u]); site_mk = {u: m for u, m in zip(_ord, ["◎", "○", "▲", "△", "×"])}
-    # 3着内率もサイトと同じ作り方(1着率からハービルの式で。aite.py と同じ)
+    # 3着内率もサイトと同じ作り方(aite.py と同じ。12/12: 2着は1着率^0.838、3着は^0.713 で人気馬を割り引く)
     site_t3 = {u: 0.0 for u in site_p}
+    _a2 = {u: v ** 0.838 for u, v in site_p.items()}; _a3 = {u: v ** 0.713 for u, v in site_p.items()}
+    _S2, _S3 = sum(_a2.values()), sum(_a3.values())
     for a in site_p:
         pa = site_p[a]
         if pa <= 0: continue
         site_t3[a] += pa
         for b_ in site_p:
-            if b_ == a or pa >= 0.999: continue
-            pb = site_p[b_] / (1 - pa); site_t3[b_] += pa * pb
+            if b_ == a or _S2 - _a2[a] <= 0: continue
+            pb = _a2[b_] / (_S2 - _a2[a]); site_t3[b_] += pa * pb
             for c_ in site_p:
-                if c_ in (a, b_) or pa + site_p[b_] >= 0.999: continue
-                site_t3[c_] += pa * pb * site_p[c_] / (1 - pa - site_p[b_])
+                d3 = _S3 - _a3[a] - _a3[b_]
+                if c_ in (a, b_) or d3 <= 0: continue
+                site_t3[c_] += pa * pb * _a3[c_] / d3
     rows = ""
     for i, (_, r) in enumerate(g.iterrows()):
         w = int(r["waku"]) if pd.notna(r.get("waku")) else 0
