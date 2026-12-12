@@ -126,14 +126,31 @@ def _card(rid, g, trio, prm, past=None, bias=None, ped=None, pairs=None):
         l3z_rank = {int(u): int(k) for u, k in zip(g["umaban"], _lz.rank(ascending=False, method="min").fillna(99))}
     from honmei_tags import race_tags
     _tags = race_tags(g)
+    # 12/12: サイト(レース画面)と同じ数字にする。サイトの1着率 = オッズ込みの1着率(mm_win、無ければAIの1着率)、印はその順に◎○▲△×
+    _sp = pd.to_numeric(g["mm_win"], errors="coerce") if ("mm_win" in g and pd.to_numeric(g["mm_win"], errors="coerce").notna().all()) else pd.to_numeric(g["pred_win_norm"], errors="coerce")
+    _sp = (_sp / _sp.sum()) if _sp.sum() else _sp
+    site_p = {int(u): float(v) for u, v in zip(g["umaban"], _sp.fillna(0))}
+    _ord = sorted(site_p, key=lambda u: -site_p[u]); site_mk = {u: m for u, m in zip(_ord, ["◎", "○", "▲", "△", "×"])}
+    # 3着内率もサイトと同じ作り方(1着率からハービルの式で。aite.py と同じ)
+    site_t3 = {u: 0.0 for u in site_p}
+    for a in site_p:
+        pa = site_p[a]
+        if pa <= 0: continue
+        site_t3[a] += pa
+        for b_ in site_p:
+            if b_ == a or pa >= 0.999: continue
+            pb = site_p[b_] / (1 - pa); site_t3[b_] += pa * pb
+            for c_ in site_p:
+                if c_ in (a, b_) or pa + site_p[b_] >= 0.999: continue
+                site_t3[c_] += pa * pb * site_p[c_] / (1 - pa - site_p[b_])
     rows = ""
     for i, (_, r) in enumerate(g.iterrows()):
         w = int(r["waku"]) if pd.notna(r.get("waku")) else 0
         bg, fg = WAKU_COLORS.get(w, ("#eee", "#222"))
         hw, wd = gv(r, "horse_weight"), gv(r, "weight_diff")
         hw_txt = (f'{_f(hw, "{:.0f}")}' + (f'({_f(wd, "{:+.0f}")})' if wd is not None else "")) if hw is not None else ""
-        top = int(r.get("pred_win_rank", 99)) == 1
-        mk = gv(r, "mark") or ""
+        top = _ord and int(r["umaban"]) == _ord[0]
+        mk = site_mk.get(int(r["umaban"]), "")
         vt = str(gv(r, "value_tag") or "")
         vcls = "v-hot" if "大" in vt else ("v-ok" if "あり" in vt else ("v-bad" if "過剰" in vt else ""))
         sexage = f'{gv(r, "sex") or ""}{_f(gv(r, "age"), "{:.0f}")}'
@@ -167,10 +184,10 @@ def _card(rid, g, trio, prm, past=None, bias=None, ped=None, pairs=None):
             hot = sb_rank.get(int(r["umaban"]), 99) <= 3
             st.insert(0, f'指数 <b class="{"hl" if hot else ""}">{iv}</b>' + (f'<small>(前走{int(np.clip(round(50 + 10 * float(s1v)), 0, 99))})</small>' if s1v is not None else ""))
         ev = gv(r, "expected_value")
-        pw = float(r.get("pred_win_norm", 0) or 0)
-        mm = gv(r, "mm_win")
-        mm_txt = f' 込{_f(float(mm) * 100, "{:.0f}")}%' if mm is not None else ""
-        p3 = float(r.get("pred_top3_norm", 0) or 0)
+        pw = site_p.get(int(r["umaban"]), 0.0)   # サイトと同じ1着率(オッズ込み)
+        pa = float(r.get("pred_win_norm", 0) or 0)
+        mm_txt = f' AIだけ{_f(pa * 100, "{:.0f}")}%' if abs(pa - pw) >= 0.005 else ""
+        p3 = site_t3.get(int(r["umaban"]), float(r.get("pred_top3_norm", 0) or 0))   # サイトと同じ3着内率
         bar = f'<span class="bar"><span style="width:{min(pw * 250, 100):.0f}%"></span></span>'
         ks = style(gv(r, "recent5_style_ratio"))
         # 成績の欄
@@ -229,10 +246,10 @@ def _card(rid, g, trio, prm, past=None, bias=None, ped=None, pairs=None):
     if b.get("label"):
         cond_html += (f'<span class="tag bias-{ {"内": "in", "外": "out"}.get(b["side"], "flat") }">当日{_html.escape(b.get("surface", ""))}バイアス '
                       f'<b>{_html.escape(b["label"])}</b>({b["n"]}R分{"・緑の馬番が有利な側" if b["side"] else ""})</span>')
-    order = g.sort_values("pred_win_rank")
-    top3 = "".join(f'<div class="t3"><b class="mk-{m}">{m}</b><span class="t3n">{int(x.umaban)} {_html.escape(str(x.horse))}</span>'
-                   f'<span class="t3p">{float(x.pred_win_norm) * 100:.0f}%</span></div>'
-                   for m, (_, x) in zip(["◎", "○", "▲"], order.head(3).iterrows()))
+    _nm = {int(u): h for u, h in zip(g["umaban"], g["horse"])}
+    top3 = "".join(f'<div class="t3"><b class="mk-{m}">{m}</b><span class="t3n">{u} {_html.escape(str(_nm.get(u, "")))}</span>'
+                   f'<span class="t3p">{site_p[u] * 100:.0f}%</span></div>'
+                   for m, u in zip(["◎", "○", "▲"], _ord[:3]))
     if mv:
         mcls = "hi" if mv["man"] >= 0.5 else ("lo" if mv["man"] < 0.2 else "")
         man_box = (f'<div class="box man {mcls}"><i>3連複の万馬券率</i><b>{mv["man"]:.0%}</b></div>'
@@ -272,7 +289,7 @@ def _card(rid, g, trio, prm, past=None, bias=None, ped=None, pairs=None):
       {bet_html}
       <table class="pp-t"><colgroup><col class="c-mk"><col class="c-wk"><col class="c-ub"><col class="c-h"><col class="c-od"><col class="c-ai"><col class="c-st">
       <col><col><col><col><col class="c-memo"></colgroup><thead><tr><th>印</th><th>枠</th><th>馬番</th><th>馬名 / 性齢 斤量 騎手・厩舎 馬体重 脚質 / 父・母父</th>
-      <th class="sep">人気<br>単勝</th><th class="sep">AI 1着%<br>複勝% 期待値</th><th class="sep">成績</th>
+      <th class="sep">人気<br>単勝</th><th class="sep">1着%<br>複勝% 期待値</th><th class="sep">成績</th>
       <th class="sep">前走</th><th>2走前</th><th>3走前</th><th>4走前</th><th class="memo">メモ</th></tr></thead><tbody>{rows}</tbody></table>
     </div>"""
 
@@ -491,7 +508,7 @@ def build_print(df: pd.DataFrame, date_label: str, generated_at: str, trio: dict
     <p class="pp-hint">レース番号をタップで選ぶ(緑になって✓が付く。もう一度タップで外す)(下の数字は3連複の万馬券率。赤=荒れそう・緑=堅そう)。選んだレースだけ下に表示・印刷されます。
     「選んだレースをPDFにする」→「できたPDFを開く」で、選んだレースだけのPDFが開きます(スマホ・LINEなどのアプリ内でも使えます。そこから印刷・保存)。
     「ブラウザで印刷」はパソコン向け(印刷画面で「PDFとして保存」も可)。<br>
-    紙はA4横。表の見方: 印=AIの評価順、AI 1着%(赤い棒)・複勝%=AIの3着内予測、込%=オッズ込みの1着率(実際に勝ちそうな確率の目安)、期待値=AI1着率×単勝(1以上は赤)、妙味=AIと人気のズレ、
+    紙はA4横。表の見方: 印=1着率の順(サイトと同じ)、1着%(赤い棒)=サイトと同じオッズ込みの1着率、AIだけ%=オッズを入れる前のAIの1着率、複勝%=3着内率(サイトと同じ)、期待値=AI1着率×単勝(1以上は赤)、妙味=AIと人気のズレ、
     成績=通算・同距離帯の3着内率(50%以上は赤)・間隔・騎手/厩舎の勝率。<br>
     上り=過去3走で一番速かった上がり3Fが、そのコースの標準より何秒速いか(赤=このレースの上位3頭)、着差=前走と近3走で一番良かった勝ち馬との差(秒。勝=1着、0.2以内は赤)、
     コース傾向=このコースの枠(内1-2枠・中・外7-8枠)と脚質ごとの3着内率(赤=一番高い)、当日バイアス=その日の同じ芝ダの終わったレースで来た馬番の内外(緑の馬番=有利な側・灰=不利な側)、
