@@ -1,0 +1,18 @@
+name: 香港データ確認
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/hk/probe.sh']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/hk/probe.sh
+      - name: 結果を probe ブランチに
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          mv probe /tmp/probe; git checkout --orphan hkprobe; git rm -rfq .; cp -r /tmp/probe/* .
+          git add -A; git commit -qm "probe $(date -u +%FT%TZ)"; git push -f origin hkprobe
