@@ -36,6 +36,8 @@ jobs:
           D="${{ github.event.inputs.date }}"; [ -z "$D" ] && D=$(TZ=Asia/Tokyo date +%F)
           # 夜(JST 18時以降)は翌日のレースを出す(香港国際競走の前日など)
           if [ -z "${{ github.event.inputs.date }}" ] && [ "$(TZ=Asia/Tokyo date +%H)" -ge 18 ]; then D=$(TZ=Asia/Tokyo date -d tomorrow +%F); fi
+          # site_go.txt に日付を書いて push したときはその日
+          if [ "${{ github.event_name }}" = "push" ]; then G=$(grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' tools/hk/site_go.txt | head -1); [ -n "$G" ] && D=$G; fi
           set +e
           for V in ${{ github.event.inputs.venue || 'ST HV' }}; do
             python tools/hk/hk_predict.py "$D" "$V" hkdata data/hk out && { echo "ok=true" >> "$GITHUB_OUTPUT"; break; }
