@@ -617,6 +617,8 @@ function load(first){ fetch('aite_data.json?t=' + Date.now()).then(function(r){ 
     if (D && d.updated == D.updated) return; d.races.forEach(function(r){ ['cars','j','col','o3f','ou','ow'].forEach(function(f){ if (typeof r[f] == 'string') { try { r[f] = JSON.parse(r[f].replace(/'/g, '"')); } catch(e){} } }); });
     D = d; if (first || !document.getElementById('sheet').innerHTML) { var y = window.scrollY; route(); if (!first) window.scrollTo(0, y); } }).catch(function(){ document.getElementById('app').innerHTML = '<div class="empty">データを読み込めませんでした</div>'; }); }
 document.getElementById('logo').innerHTML = CFG.name + '<small>AI予想</small>';
+// 12/12: JRAと香港のページを行き来する
+if (CFG.name == 'JRA AI' || CFG.name == '香港AI') { var nv = document.querySelector('.gnav'), xa = document.createElement('a'); xa.href = CFG.name == 'JRA AI' ? 'hk/' : '../'; xa.textContent = CFG.name == 'JRA AI' ? '香港・海外' : 'JRA'; xa.style.color = '#C9362F'; nv.appendChild(xa); }
 window.addEventListener('hashchange', function(){ route(); window.scrollTo(0, 0); });
 load(true); memoBtn();
 setInterval(function(){ load(false); }, 120000);
