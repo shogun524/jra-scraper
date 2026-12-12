@@ -213,7 +213,7 @@ function topPage(){
   document.getElementById('app').innerHTML = h; }
 function racePage(k){
   var R = race(k); if (!R) { topPage(); return; } prep(R);
-  if (S.key != k) { S.key = k; S.f = {1:[],2:[],3:[]}; S.aru = {}; S.heads = []; S.oddsHead = null; }
+  if (S.key != k) { S.key = k; S.f = {1:[],2:[],3:[]}; S.afH = []; S.aru = {}; S.heads = []; S.oddsHead = null; }
   var rs = races().filter(function(x){ return x.v == R.v; }), t = nowHM(), VS = []; races().forEach(function(r){ if (VS.indexOf(r.v) < 0) VS.push(r.v); });
   var h = '<div class="vh"><select id="vsel" class="vsel">' + VS.map(function(v){ return '<option' + (v == R.v ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select><span>' + md(D.date) + '</span></div>';
   h += '<div class="rtabs">' + rs.map(function(x){ return '<a href="#k=' + x.k + '" class="' + (x.k == R.k ? 'on' : (x.dl||'') < t ? 'past' : '') + '">' + x.no + 'R</a>'; }).join('') + '</div>';
@@ -462,6 +462,7 @@ function pTool(R){
   } else if (S.tool == 'form') {
     var bt2 = S.ruBt, two = /^2|wide/.test(bt2), ord = bt2 == '3t', lab = ord ? ['1着','2着','3着'] : ['1頭目','2頭目','3頭目'];
     h += btSel('ruBt');
+    if (CFG.unit == '馬') h += autoForm(R);
     N.forEach(function(n){ h += '<div class="fb' + (two ? ' two' : '') + '"><span class="nm">' + sq(R, n) + '<span>' + nameOf(R, n) + '<small>' + pct(R._p1[n], 0) + '</small></span></span>'
       + [1,2,3].slice(0, two ? 2 : 3).map(function(i){ return '<button class="tg' + (S.f[i].indexOf(n) >= 0 ? ' on' : '') + '" data-f="' + i + '" data-b="' + n + '">' + lab[i-1] + '</button>'; }).join('') + '</div>'; });
     var tk2 = [], add = function(k){ if (tk2.indexOf(k) < 0) tk2.push(k); };
@@ -483,6 +484,24 @@ function pTool(R){
 function resOrder(R){ var r = R.res; if (!r) return null; return Array.isArray(r) ? r : (r.order || null); }
 function resPay(R){ var r = R.res; return r && !Array.isArray(r) ? r.pay : null; }
 function resP3f(R){ var r = R.res; return r && !Array.isArray(r) ? r.p3f : null; }   // 12/12: 競馬は3連複の払戻も
+// 12/12: 頭を選ぶと自動でフォーメーション(競馬)。2着(2頭目)は「頭が1着のとき2着に来る見込み」の高い順、3着(3頭目)は「頭が1着のとき3着に来る見込み」の高い順(AIの3連単確率から)
+//   JRA 9/26〜12/6の636レースで、1着率10%以上の馬を頭にして確かめた(頭の延べ1978頭):
+var AF = {s:[3,5,'少なめ'], m:[4,6,'ふつう'], l:[4,8,'多め']};
+var AFS = {'3t': {s:'12点 ・ 頭が1着なら当たる39% ・ 回収82%', m:'20点 ・ 頭が1着なら53% ・ 回収70%', l:'27〜28点 ・ 頭が1着なら62% ・ 回収75%'},
+           '3f': {s:'9点 ・ 頭が3着内なら当たる56% ・ 回収73%', m:'14点 ・ 頭が3着内なら66% ・ 回収76%', l:'21〜22点 ・ 頭が3着内なら80% ・ 回収72%'}};
+function autoFill(R){ var H = S.afH || [], z = AF[S.afSz || 'm'], J = probs(R, '3t'), c2 = {}, c3 = {};
+  if (!H.length) { S.f = {1:[],2:[],3:[]}; return; }
+  Object.keys(J).forEach(function(k){ var c = k.split('-').map(Number); if (H.indexOf(c[0]) < 0) return; c2[c[1]] = (c2[c[1]]||0) + J[k]; c3[c[2]] = (c3[c[2]]||0) + J[k]; });
+  var top = function(m, n){ return Object.keys(m).map(Number).filter(function(b){ return H.indexOf(b) < 0; }).sort(function(a, b){ return m[b] - m[a]; }).slice(0, n); };
+  S.f = {1:H.slice(), 2:H.concat(top(c2, z[0])), 3:H.concat(top(c3, z[1]))}; }
+function autoForm(R){ var bt = S.ruBt, N = nums(R), H = S.afH || [], key = bt == '3f' ? '3f' : '3t';
+  if (bt != '3t' && bt != '3f') return '<p class="note" style="padding-top:0">頭を選んで自動で組むのは3連単・3連複のときだけです。</p>';
+  var h = '<div class="box" style="margin-top:6px"><b>頭を選ぶと自動で組みます</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'
+    + N.slice().sort(function(a, b){ return (R._p1[b]||0) - (R._p1[a]||0); }).map(function(n){ var on = H.indexOf(n) >= 0; return '<button class="tg' + (on ? ' on' : '') + '" data-afh="' + n + '" style="min-width:64px">' + sq(R, n) + ' ' + pct(R._p1[n], 0) + '</button>'; }).join('') + '</div>'
+    + '<div class="sel2" style="padding:8px 0 0">点数 <select id="afsz">' + Object.keys(AF).map(function(k){ return '<option value="' + k + '"' + ((S.afSz || 'm') == k ? ' selected' : '') + '>' + AF[k][2] + '(' + (bt == '3t' ? '2着' : '2頭目') + AF[k][0] + '頭・' + (bt == '3t' ? '3着' : '3頭目') + AF[k][1] + '頭)</option>'; }).join('') + '</select></div>'
+    + '<p class="note" style="padding:4px 0 0">' + (bt == '3t' ? '2着' : '2頭目') + 'は「頭が1着のとき2着に来る見込み」、' + (bt == '3t' ? '3着' : '3頭目') + 'は「3着に来る見込み」が高い順(AIの数字から)。頭を2頭以上選ぶと、頭どうしの入れ替わりも入ります。組んだあと下のボタンで足し引きできます。<br>'
+    + 'JRAの9/26〜12/6の636レース(1着率10%以上の馬を頭・1頭ずつ)で確かめると、' + (bt == '3t' ? '3連単' : '3連複') + 'は 少なめ: ' + AFS[key].s + ' / ふつう: ' + AFS[key].m + ' / 多め: ' + AFS[key].l + '。回収の差はたまたまの幅の中で、どれが得とは言えません。</p></div>';
+  return h; }
 function pRes(R){ var r = resOrder(R) || [], py = resPay(R);
   prep(R); var od = R._O[r.join('-')];
   return '<div class="box"><h3>結果</h3><div style="display:flex;gap:6px;align-items:center;font-size:1.1rem;font-weight:800">' + r.map(function(n, i){ return (i ? '<span style="color:#999">→</span>' : '') + sq(R, n); }).join('') + '</div>'
@@ -571,7 +590,9 @@ function bind(R){
   P.querySelectorAll('[data-aru]').forEach(function(a){ a.onclick = function(){ S.aru[+a.dataset.b] = a.dataset.aru; re(); }; });
   var mn = P.querySelector('#mann'); if (mn) mn.onchange = function(){ S.manN = +mn.value; re(); };
   var h10 = P.querySelector('[data-act="h10"]'); if (h10) h10.onclick = function(){ S.heads = nums(R).filter(function(n){ return (R._p1[n]||0) >= (CFG.unit == '車' ? 0.15 : 0.10); }); S.recBt = '3t'; re(); };
-  var f0 = P.querySelector('[data-act="f0"]'); if (f0) f0.onclick = function(){ S.f = {1:[],2:[],3:[]}; re(); };
+  var f0 = P.querySelector('[data-act="f0"]'); if (f0) f0.onclick = function(){ S.f = {1:[],2:[],3:[]}; S.afH = []; re(); };
+  P.querySelectorAll('[data-afh]').forEach(function(a){ a.onclick = function(){ var b = +a.dataset.afh; S.afH = S.afH || []; var i = S.afH.indexOf(b); if (i >= 0) S.afH.splice(i, 1); else S.afH.push(b); autoFill(R); re(); }; });
+  var afz = P.querySelector('#afsz'); if (afz) afz.onchange = function(){ S.afSz = afz.value; autoFill(R); re(); };
   P.querySelectorAll('[data-cell]').forEach(function(a){ a.onclick = function(){ var k = a.dataset.cell, bt = S.oddsBt;
     var i = MEMO.findIndex(function(m){ return m.k == R.k && m.bt == bt && m.t == k; }); if (i >= 0) MEMO.splice(i, 1); else MEMO.push({k:R.k, bt:bt, t:k}); saveMemo(); re(); memoBtn(); }; });
   P.querySelectorAll('[data-addmemo]').forEach(function(a){ a.onclick = function(){ var z = a.dataset.addmemo.split('|');
