@@ -1,0 +1,40 @@
+name: 香港の結果を集める
+on:
+  workflow_dispatch:
+    inputs:
+      years: {description: '年(JSONの配列)', default: '[2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026]'}
+  push:
+    paths: ['tools/hk/scrape_go.txt']
+permissions:
+  contents: write
+jobs:
+  year:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 13
+      matrix:
+        year: ${{ fromJSON(github.event.inputs.years || '[2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q requests beautifulsoup4
+      - run: python tools/hk/scrape_results.py ${{ matrix.year }} out
+      - uses: actions/upload-artifact@v4
+        with: {name: 'hk-${{ matrix.year }}', path: out/}
+  save:
+    needs: year
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: art, pattern: 'hk-*', merge-multiple: true}
+      - run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          mkdir -p /tmp/d; cp art/*.csv /tmp/d/ 2>/dev/null || true
+          git fetch origin hkdata && git checkout -B hkdata origin/hkdata || git checkout --orphan hkdata
+          git rm -rfq . 2>/dev/null || true; mkdir -p results; cp /tmp/d/*.csv results/ || true
+          git add -A results; git commit -qm "香港の結果 $(date -u +%FT%TZ)" && git push -f origin hkdata
