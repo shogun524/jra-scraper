@@ -166,17 +166,24 @@ function favRisk(R){ if (CFG.unit != '車') return 0; prep(R); var N = nums(R).s
 function favBox(R){ var r = favRisk(R); if (!r) return ''; var f = fav(R);
   return '<div class="box" style="border-left:4px solid ' + (r == 2 ? '#C9362F' : '#E0A100') + '"><b style="color:' + (r == 2 ? '#C9362F' : '#A07000') + '">1着率1位の ' + sq(R, f) + ' ' + (r == 2 ? 'は1着3回に1回(混戦)' : 'はやや不安') + '</b><p class="note" style="padding:4px 0 0">' + (r == 2 ? '1位の1着率が30%未満・2位との差が5%以内などのとき。過去約5万レースで、この目印の1位が1着に来たのは31〜32%(ふだんの1位は約5割)。' : '1位の1着率が40%未満・2位との差が10%以内などのとき。過去、この目印の1位が1着に来たのは約36%(ふだんの1位は約5割)。') + '</p></div>'; }
 function manOf(R){ prep(R); var O = R._O; if (Object.keys(O).length < 20) return null; var m = 0; Object.keys(O).forEach(function(k){ if (O[k] >= 100) m += R._P[k] || 0; }); return m; }
+// 12/12: 競馬は3連複の万馬券率(3連複100倍以上の組の確率の合計)。3連単はJRAだと7割が万馬券で見分けがつかないため。
+//   3連複オッズから: 組の確率 ∝ (1/オッズ)^1.2(人気薄ほど買われすぎの補正)。1.2はJRAの11/14〜11/23の127レースで決め、11/28〜11/30の60レースで確認(予測23.1%・実際23.3%)
+//   全187レース: 予測15%以下→実際5%、15〜25%→20%、25〜35%→33%、35〜45%→32%、45%以上→56%
+function man3f(R){ prep(R); var O = R._OF, K = Object.keys(O).filter(function(k){ return O[k] > 0; }); if (K.length < 20) return null;
+  var t = 0, m = 0; K.forEach(function(k){ var q = Math.pow(1 / O[k], 1.2); t += q; if (O[k] >= 100) m += q; }); return m / t; }
+function manV(R){ return CFG.unit == '馬' ? man3f(R) : manOf(R); }
+function manW(){ return CFG.unit == '馬' ? '万馬券率(3連複)' : '万車率'; }
 function card(R){ var g = grade(R), f = fav(R);
   return '<a class="sc" href="#k=' + R.k + '"><div class="h">' + (g[0] ? '<span class="gb ' + g[1] + '">' + g[0] + '</span>' : '<span class="gb">一般</span>') + '<span class="v">' + R.v + '</span></div>'
     + '<div class="b"><b>' + R.no + 'R ' + (R.dl||'') + '</b><div class="m"><span>' + (R.t || '') + '</span></div>'
-    + (manOf(R) != null ? '<div class="m"><span>万' + (CFG.unit == '馬' ? '馬券' : '車') + '率</span><b style="' + (manOf(R) >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(manOf(R), 0) + '</b></div>' : '')
+    + (manV(R) != null ? '<div class="m"><span>' + manW() + '</span><b style="' + (manV(R) >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(manV(R), 0) + '</b></div>' : '')
     + '<div class="m"><span>AI本命 ' + sq(R, f) + '</span><b>' + pct(R._p1[f], 0) + '</b></div>' + (R.tk && R.tk.tags.length ? '<div class="m" style="flex-wrap:wrap">' + tkTags(R) + '</div>' : '') + (favRisk(R) ? '<div class="m"><b style="color:' + (favRisk(R) == 2 ? '#C9362F' : '#A07000') + '">' + (favRisk(R) == 2 ? '混戦(1位も3回に1回)' : '1位やや不安') + '</b></div>' : '') + '</div></a>'; }
 function nearest(v){ var rs = races().filter(function(x){ return x.v == v; }), t = nowHM(); return (rs.filter(function(x){ return (x.dl||'') >= t; })[0] || rs[rs.length-1] || {}).k; }
 function topPage(){
   var U = upcoming(), h = '<h2 class="sec">発走直前のレース</h2>';
   h += U.length ? '<div class="soon">' + U.slice(0, 8).map(card).join('') + '</div>' : '<div class="empty">今日のレースは終わりました</div>';
-  var MU = U.filter(function(r){ return manOf(r) != null && manOf(r) >= 0.4; }).sort(function(a,b){ return manOf(b) - manOf(a); });
-  if (MU.length) h += '<h2 class="sec">万' + (CFG.unit == '馬' ? '馬券' : '車') + 'が出やすいレース(AIの万' + (CFG.unit == '馬' ? '馬券' : '車') + '率40%以上)</h2><div class="list">' + MU.slice(0, 10).map(function(R){ return '<a class="li" href="#k=' + R.k + '&t=tool"><span class="t">' + R.dl + '</span><span class="n"><b>' + R.v + ' ' + R.no + 'R</b><small>' + (R.t || '') + '</small></span><span class="k"><b style="color:var(--red)">' + pct(manOf(R), 0) + '</b><small>万' + (CFG.unit == '馬' ? '馬券' : '車') + '率</small></span><span class="ar">›</span></a>'; }).join('') + '</div>';
+  var MU = U.filter(function(r){ return manV(r) != null && manV(r) >= 0.4; }).sort(function(a,b){ return manV(b) - manV(a); });
+  if (MU.length) h += '<h2 class="sec">万' + (CFG.unit == '馬' ? '馬券' : '車') + 'が出やすいレース(AIの万' + (CFG.unit == '馬' ? '馬券' : '車') + '率40%以上)</h2><div class="list">' + MU.slice(0, 10).map(function(R){ return '<a class="li" href="#k=' + R.k + '&t=tool"><span class="t">' + R.dl + '</span><span class="n"><b>' + R.v + ' ' + R.no + 'R</b><small>' + (R.t || '') + '</small></span><span class="k"><b style="color:var(--red)">' + pct(manV(R), 0) + '</b><small>万' + (CFG.unit == '馬' ? '馬券' : '車') + '率</small></span><span class="ar">›</span></a>'; }).join('') + '</div>';
   h += '<h2 class="sec">レース情報(' + md(D.date) + ')</h2><div class="grid">';
   var VS = []; races().forEach(function(r){ if (VS.indexOf(r.v) < 0) VS.push(r.v); });
   var t = nowHM();
@@ -191,7 +198,7 @@ function racePage(k){
   var h = '<div class="vh"><select id="vsel" class="vsel">' + VS.map(function(v){ return '<option' + (v == R.v ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select><span>' + md(D.date) + '</span></div>';
   h += '<div class="rtabs">' + rs.map(function(x){ return '<a href="#k=' + x.k + '" class="' + (x.k == R.k ? 'on' : (x.dl||'') < t ? 'past' : '') + '">' + x.no + 'R</a>'; }).join('') + '</div>';
   var g = grade(R);
-  var MR = manOf(R), MW = CFG.unit == '馬' ? '万馬券率' : '万車率';
+  var MR = manV(R), MW = manW();
   h += '<div class="rmeta"><span class="dl"><small>締切 </small>' + (R.dl||'-') + '</span>' + (MR != null ? '<span class="chip" style="background:' + (MR >= 0.4 ? '#C9362F;color:#fff' : '#FFF1E6;color:#B4471D') + ';font-size:.9rem">' + MW + ' ' + pct(MR, 0) + '</span>' : '<span class="chip">' + MW + ' オッズ待ち</span>') + (g[0] ? '<span class="gb ' + g[1] + '">' + g[0] + '</span>' : '') + '<span class="chip">' + (R.t||'') + '</span>' + (R.mode == 'ai' ? '<span class="chip">オッズ前</span>' : '') + '</div>';
   h += favBox(R);
   var T = [['card','出走表'],['ai','AI予想']]; if (R.tk) T.push(['tk','展開']); T.push(['odds','オッズ'],['tool','計算・おすすめ']); if (resOrder(R)) T.push(['res','結果']);
@@ -333,8 +340,8 @@ function pAI(R){
   var h = ctxBox(R) + '<table class="t" style="margin-top:12px"><colgroup><col style="width:34px"><col style="width:24px"><col><col style="width:80px"><col style="width:54px"><col style="width:50px"></colgroup><thead><tr><th>' + (CFG.unit == '馬' ? '馬番' : '車番') + '</th><th>印</th><th>' + (CFG.unit == '馬' ? '馬名' : '選手') + '</th><th>1着率</th><th>2-3着</th><th>3着内</th></tr></thead><tbody>';
   N.forEach(function(n){ var w = R._p1[n]||0, t3 = R._t3[n]||0;
     h += '<tr>' + wk(R, n) + '<td style="font-weight:800">' + mk[n] + '</td><td class="rc"><b>' + nameOf(R, n) + '</b> ' + kesi(R, n) + udan(R, n) + '</td><td class="pc"><b>' + pct(w) + '</b><div class="bar"><i style="width:' + Math.round(w*100) + '%"></i></div></td><td><b>' + pct(Math.max(0, t3 - w), 0) + '</b></td><td>' + pct(t3, 0) + '</td></tr>'; });
-  var MR2 = manOf(R);
-  if (MR2 != null) h += '<div class="box"><div style="display:flex;justify-content:space-between;align-items:baseline"><span>' + (CFG.unit == '馬' ? '万馬券率' : '万車率') + '(3連単1万円以上)</span><b style="font-size:1.3rem;' + (MR2 >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(MR2, 0) + '</b></div><a class="old" style="margin:6px 0 0;text-align:left" data-gotool="man">' + (CFG.unit == '馬' ? '万馬券' : '万車') + '狙いの買い目を見る ›</a></div>';
+  var MR2 = manV(R);
+  if (MR2 != null) h += '<div class="box"><div style="display:flex;justify-content:space-between;align-items:baseline"><span>' + (CFG.unit == '馬' ? '万馬券率(3連複が1万円以上)' : '万車率(3連単1万円以上)') + '</span><b style="font-size:1.3rem;' + (MR2 >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(MR2, 0) + '</b></div><a class="old" style="margin:6px 0 0;text-align:left" data-gotool="man">' + (CFG.unit == '馬' ? '万馬券' : '万車') + '狙いの買い目を見る ›</a></div>';
   return h + '</tbody></table><p class="note">1着率はAIの予想(' + (R.mode == 'odds' ? 'オッズとAIの合成' : 'オッズが出る前なのでAIだけ') + ')。2-3着は2着か3着に来る確率、3着内は3着以内に来る確率。' + (CFG.unit == '車' ? '<br><b>消し</b>: 3着内率10%未満(過去約5万レースで実際の3着内は5%前後、1着は0.5%)。<b>1着なし</b>: 1着率2%未満(実際の1着は1%未満。2・3着はある)。' : '') + '</p>' + leadTbl(R) + exTbl(R); }
 // 先頭車別(12/7): 1着の車を選ぶと、そのとき他の車が2着・3着に来る率(AIの3連単確率から)。列ごとに1位=赤・2位=うすい赤
 // 12/10: EXデータ(WINTICKETのEXデータを、自前の過去データ 2025/1〜2026/11中旬 で作り直したもの。tools/k_ex.py)
@@ -492,8 +499,8 @@ function printPage(v){
   var VS = []; races().forEach(function(r){ if (VS.indexOf(r.v) < 0) VS.push(r.v); }); v = v || VS[0];
   var h = '<div class="noprint"><h2 class="sec">印刷用</h2><div class="pills">' + VS.map(function(x){ return '<a href="#print&v=' + encodeURIComponent(x) + '" class="' + (x == v ? 'on' : '') + '">' + x + '</a>'; }).join('') + '</div>' + prSel(v) + '<button class="btn" id="pgo">印刷する</button><p class="note">押すとブラウザの印刷画面が出ます(うまく出ないときは、ブラウザのメニューの「共有」→「プリント」か、下のPDF)。</p><div id="pdfl"></div></div>';
   races().filter(function(r){ return r.v == v; }).forEach(function(R){ prep(R); var off = !!(S.prOff || {})[R.k], N = nums(R), ord = N.slice().sort(function(a,b){ return (R._p1[b]||0)-(R._p1[a]||0); }), MK = ['◎','○','▲','△','×'], mk = {}; ord.forEach(function(n, i){ mk[n] = MK[i] || ''; });
-    var mr = manOf(R), E = {}; (R.ent || []).forEach(function(e){ E[e.c] = e; });
-    h += '<div class="pr' + (off ? ' noprint' : '') + '"' + (off ? ' style="opacity:.3"' : '') + '><div class="prh"><b>' + R.v + ' ' + R.no + 'R</b>' + (off ? ' <small>(印刷しない)</small>' : '') + ' <span>' + (R.t || '') + '</span> <span>締切 ' + (R.dl || '') + '</span>' + (mr != null ? ' <span>' + (CFG.unit == '馬' ? '万馬券率' : '万車率') + ' ' + pct(mr, 0) + '</span>' : '') + (R.nr ? ' <span>並び ' + R.nr.map(function(g){ return g.join(''); }).join(' / ') + '</span>' : '') + '</div>';
+    var mr = manV(R), E = {}; (R.ent || []).forEach(function(e){ E[e.c] = e; });
+    h += '<div class="pr' + (off ? ' noprint' : '') + '"' + (off ? ' style="opacity:.3"' : '') + '><div class="prh"><b>' + R.v + ' ' + R.no + 'R</b>' + (off ? ' <small>(印刷しない)</small>' : '') + ' <span>' + (R.t || '') + '</span> <span>締切 ' + (R.dl || '') + '</span>' + (mr != null ? ' <span>' + manW() + ' ' + pct(mr, 0) + '</span>' : '') + (R.nr ? ' <span>並び ' + R.nr.map(function(g){ return g.join(''); }).join(' / ') + '</span>' : '') + '</div>';
     h += '<table class="t pt"><thead><tr><th>印</th><th>番</th><th>名前</th><th>' + (CFG.unit == '馬' ? '騎手・性齢・斤量' : '級班・脚質・位置') + '</th><th>' + (CFG.unit == '馬' ? '単勝(人気)' : '得点') + '</th><th>1着率</th><th>2-3着</th><th>' + (CFG.unit == '馬' ? '前走' : '今場所') + '</th></tr></thead><tbody>';
     N.forEach(function(n){ var e = E[n] || {}, c = (R.cars || []).filter(function(x){ return x[0] == n; })[0] || [];
       var sub = CFG.unit == '馬' ? (c[2] || '') + ' ' + (e.sa || '') + ' ' + v1(e.kg) : (c[2] || '') + ' ' + (e.tac || '') + ' ' + (e.pos || '');

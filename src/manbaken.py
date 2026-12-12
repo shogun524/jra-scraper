@@ -132,7 +132,7 @@ def market_view(odds_win, prm=None):
     return view_from_cdf(payout_cdf(o, prm), prm.get("mass", 0.5))
 
 
-TRI_BETA = 1.05  # オッズの「人気薄ほど買われすぎ」の補正(競輪の3連単で推定した値。JRAのオッズがたまったら推定し直す)
+TRI_BETA = 1.2   # 12/12: オッズの「人気薄ほど買われすぎ」の補正。JRAの3連複(11/14〜11/23の127レース)で決め、11/28〜11/30の60レースで確認(万馬券率 予測23.1%・実際23.3%)
 
 
 def market_view_trifecta(odds3, beta=TRI_BETA, mass=0.5, label="3連複"):
