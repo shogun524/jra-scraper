@@ -1,0 +1,821 @@
+hid,origin_age,sex,cur_rtg,sire,import_type
+HK_2016_A006,,Track,,Danerich,PPG
+HK_2016_A014,,Track,,So You Think,PPG
+HK_2016_A023,,Track,,Lope de Vega,PP
+HK_2016_A033,,Track,,Strategic,PPG
+HK_2016_A042,,Track,,Swiss Ace,PP
+HK_2016_A051,,Track,,Dylan Thomas,PPG
+HK_2016_A061,,Track,,Savabeel,PPG
+HK_2016_A069,,Track,,Iffraaj,PPG
+HK_2016_A077,,Track,,Darci Brahma,PPG
+HK_2016_A086,,Track,,Red Giant,PPG
+HK_2016_A094,,Track,,Northern Meteor,PP
+HK_2016_A102,,Track,,Congrats,PPG
+HK_2016_A112,,Track,,Excellent Art,PP
+HK_2016_A120,,Track,,Pluck,PP
+HK_2016_A129,,Track,,Air Chief Marshal,PP
+HK_2016_A137,,Track,,Fath,PP
+HK_2016_A146,,Track,,Street Cry,PPG
+HK_2016_A154,,Track,,Makfi,PP
+HK_2016_A162,,Track,,Canford Cliffs,PP
+HK_2016_A172,,Track,,Tavistock,PP
+HK_2016_A183,,Track,,Iffraaj,PP
+HK_2016_A191,,Track,,Rip Van Winkle,PPG
+HK_2016_A199,,Track,,Holy Roman Emperor,PPG
+HK_2016_A208,,Track,,Red Element,PPG
+HK_2016_A216,,Track,,Snippetson,PP
+HK_2016_A224,,Track,,Myboycharlie,PPG
+HK_2016_A233,,Track,,Caradak,PP
+HK_2016_A242,,Track,,Arcano,PPG
+HK_2016_A250,,Track,,Helmet,PP
+HK_2016_A260,,Track,,Choisir,PP
+HK_2016_A269,,Track,,Jimmy Choux,PPG
+HK_2016_A277,,Track,,Savabeel,PPG
+HK_2016_A286,,Track,,Bachelor Duke,PP
+HK_2016_A294,,Track,,Commands,PP
+HK_2016_A303,,Track,,Turffontein,PPG
+HK_2016_A314,,Track,,Fastnet Rock,ISG
+HK_2016_A322,,Track,,Fastnet Rock,ISG
+HK_2016_A330,,Track,,Choisir,ISG
+HK_2016_A339,,Gelding,,Nicconi,PPG
+HK_2016_A347,,Track,,Murtajill,PPG
+HK_2016_A358,,Track,,Nadeem,PP
+HK_2016_A366,,Track,,Mastercraftsman,PP
+HK_2016_A375,,Track,,Nom Du Jeu,PP
+HK_2016_A383,,Track,,Hard Spun,PPG
+HK_2016_A392,,Track,,Arcano,PP
+HK_2016_A402,,Track,,Tavistock,PP
+HK_2016_A412,,Track,,Exceed And Excel,PP
+HK_2016_A421,,Track,,Charge Forward,PPG
+HK_2016_A602,,Horse,,California Dane,VIS
+HK_2016_A610,,Track,,Fastnet Rock,VIS
+HK_2016_A618,,Gelding,,Tale Of The Cat,VIS
+HK_2016_A628,,Track,,Lawman,VIS
+HK_2017_B006,,Track,,Darci Brahma,PPG
+HK_2017_B016,,Track,,Battle Paint,PPG
+HK_2017_B025,,Track,,Hard Spun,PPG
+HK_2017_B034,,Track,,Ocean Park,PPG
+HK_2017_B042,,Gelding,,Showcasing,PPG
+HK_2017_B054,,Track,,Fastnet Rock,PP
+HK_2017_B062,,Track,,Hard Spun,PPG
+HK_2017_B070,,Track,,Stratum,PPG
+HK_2017_B079,,Track,,Savabeel,PPG
+HK_2017_B088,,Track,,Fastnet Rock,PP
+HK_2017_B096,,Track,,Dream Ahead,PP
+HK_2017_B104,,Track,,Philanthropist,PP
+HK_2017_B112,,Track,,Savabeel,PP
+HK_2017_B121,,Track,,Lope de Vega,PPG
+HK_2017_B130,,Track,,Alamosa,PPG
+HK_2017_B138,,Track,,Pierro,PPG
+HK_2017_B147,,Track,,Shamardal,PP
+HK_2017_B157,,Track,,Epaulette,PPG
+HK_2017_B165,,Track,,Rebel Raider,PP
+HK_2017_B173,,Track,,Fastnet Rock,PPG
+HK_2017_B181,,Track,,Makfi,PP
+HK_2017_B190,,Track,,Snitzel,PPG
+HK_2017_B198,,Track,,Fastnet Rock,PPG
+HK_2017_B206,,Track,,Dragon Pulse,PP
+HK_2017_B214,,Track,,Holy Roman Emperor,PP
+HK_2017_B223,,Track,,Street Cry,PP
+HK_2017_B232,,Track,,Wanted,PPG
+HK_2017_B240,,Track,,Power,PP
+HK_2017_B248,,Track,,Red Arrow,PPG
+HK_2017_B256,,Track,,Postponed,PPG
+HK_2017_B264,,Track,,Tamayuz,PP
+HK_2017_B273,,Track,,Snitzel,PP
+HK_2017_B283,,Track,,Highly Recommended,PP
+HK_2017_B291,,Track,,Medaglia d'Oro,PPG
+HK_2017_B299,,Track,,Redoute's Choice,PPG
+HK_2017_B307,,Track,,Stratum,PP
+HK_2017_B316,,Track,,Darci Brahma,PP
+HK_2017_B324,,Track,,Starcraft,PPG
+HK_2017_B333,,Track,,Mayson,PP
+HK_2017_B342,,Track,,Dreamscape,PPG
+HK_2017_B350,,Track,,Shocking,PP
+HK_2017_B359,,Track,,Kodiac,ISG
+HK_2017_B368,,Track,,Savabeel,ISG
+HK_2017_B377,,Track,,Dark Angel,ISG
+HK_2017_B385,,Track,,Reward For Effort,PP
+HK_2017_B395,,Track,,Sebring,PPG
+HK_2017_B405,,Track,,Public Purse,PP
+HK_2017_B413,,Track,,Street Cry,PP
+HK_2017_B423,,Track,,Swiss Ace,PPG
+HK_2017_B432,,Track,,Frankel,PP
+HK_2017_B440,,Track,,Lope de Vega,PPG
+HK_2017_B452,,Track,,Iffraaj,ISG
+HK_2017_B462,,Track,,Exceed And Excel,PPG
+HK_2017_B471,,Track,,Niagara,PP
+HK_2017_B482,,Track,,Kodiac,PPG
+HK_2017_B810,,Track,,War Front,VIS
+HK_2017_B819,,Track,,Sea The Stars,VIS
+HK_2017_B827,,Track,,Rulership,VIS
+HK_2018_C003,,Track,,Darci Brahma,PPG
+HK_2018_C011,,Track,,Magic Albert,PPG
+HK_2018_C019,,Track,,So You Think,PPG
+HK_2018_C027,,Track,,Darci Brahma,PPG
+HK_2018_C035,,Track,,Showcasing,PPG
+HK_2018_C046,,Track,,Siyouni,PPG
+HK_2018_C056,,Track,,Oratorio,PPG
+HK_2018_C065,,Track,,Starcraft,PPG
+HK_2018_C074,,Track,,Trippi,PP
+HK_2018_C083,,Track,,Squamosa,PP
+HK_2018_C091,,Track,,Sebring,PPG
+HK_2018_C100,,Track,,Husson,PPG
+HK_2018_C109,,Track,,Shamexpress,PPG
+HK_2018_C119,,Track,,Society Rock,PP
+HK_2018_C127,,Track,,Battle Paint,PPG
+HK_2018_C135,,Track,,Sakhee's Secret,PPG
+HK_2018_C143,,Track,,Mizzen Mast,PP
+HK_2018_C152,,Track,,Rip Van Winkle,PP
+HK_2018_C161,,Track,,Sepoy,PP
+HK_2018_C169,,Track,,Congrats,PPG
+HK_2018_C177,,Track,,Star Witness,PPG
+HK_2018_C186,,Track,,I Am Invincible,PPG
+HK_2018_C194,,Track,,French Fifteen,PP
+HK_2018_C202,,Track,,Dabirsim,PPG
+HK_2018_C210,,Track,,Poet's Voice,PP
+HK_2018_C218,,Track,,All Too Hard,PPG
+HK_2018_C227,,Track,,Smart Missile,PPG
+HK_2018_C236,,Track,,Guillotine,PPG
+HK_2018_C245,,Track,,Alamosa,PPG
+HK_2018_C253,,Track,,Not A Single Doubt,PPG
+HK_2018_C262,,Track,,Foxwedge,PP
+HK_2018_C270,,Track,,Magnus,PP
+HK_2018_C278,,Track,,Sizzling,PPG
+HK_2018_C286,,Track,,Havana Gold,PP
+HK_2018_C295,,Track,,Gimmethegreenlight,PP
+HK_2018_C303,,Track,,Makfi,PP
+HK_2018_C311,,Track,,Sebring,PPG
+HK_2018_C319,,Track,,Fastnet Rock,PP
+HK_2018_C328,,Track,,Written Tycoon,PP
+HK_2018_C336,,Track,,Sebring,PPG
+HK_2018_C345,,Track,,Reliable Man,PPG
+HK_2018_C353,,Track,,Lope de Vega,PPG
+HK_2018_C361,,Track,,Reward For Effort,PPG
+HK_2018_C369,,Track,,War Command,PP
+HK_2018_C380,,Track,,Denman,PPG
+HK_2018_C389,,Track,,Wandjina,PPG
+HK_2018_C399,,Track,,Gimmethegreenlight,PP
+HK_2018_C412,,Track,,Exceed And Excel,ISG
+HK_2018_C421,,Track,,Farhh,ISG
+HK_2018_C431,,Track,,Spirit Of Boom,PP
+HK_2018_C440,,Track,,Tavistock,PPG
+HK_2018_C449,,Track,,Align,PPG
+HK_2018_C457,,Track,,Per Incanto,PPG
+HK_2018_C465,,Track,,Redwood,PP
+HK_2018_C473,,Track,,Choisir,PP
+HK_2018_C482,,Track,,Dalghar,PPG
+HK_2018_C492,,Track,,Elzaam,PP
+HK_2018_C500,,Track,,Redwood,PPG
+HK_2018_C508,,Track,,Exceed And Excel,PP
+HK_2018_C516,,Track,,Glass Harmonium,PPG
+HK_2018_C524,,Track,,Rio de La Plata,ISG
+HK_2018_C533,,Track,,Requinto,ISG
+HK_2018_C542,,Track,,Zoffany,ISG
+HK_2018_C807,,Track,,Invincible Spirit,VIS
+HK_2018_C816,,Track,,Lemon Drop Kid,VIS
+HK_2018_C824,,Track,,I Am Invincible,VIS
+HK_2019_D001,,Track,,Bullet Train,PP
+HK_2019_D009,,Track,,Per Incanto,PPG
+HK_2019_D017,,Track,,Sweet Orange,PPG
+HK_2019_D027,,Track,,Choisir,PPG
+HK_2019_D035,,Track,,More Than Ready,PPG
+HK_2019_D044,,Track,,Ambidexter,PPG
+HK_2019_D052,,Track,,Ocean Park,PPG
+HK_2019_D060,,Gelding,,More Than Ready,PPG
+HK_2019_D069,,Track,,High Chaparral,PP
+HK_2019_D077,,Track,,I Am Invincible,PPG
+HK_2019_D086,,Track,,Tavistock,PP
+HK_2019_D095,,Track,,Rip Van Winkle,PPG
+HK_2019_D104,,Track,,Swiss Ace,PPG
+HK_2019_D112,,Track,,Shamexpress,PP
+HK_2019_D120,,Gelding,,Hinchinbrook,PPG
+HK_2019_D128,,Track,,Passing Glance,PP
+HK_2019_D136,,Track,,Flower Alley,PPG
+HK_2019_D144,,Track,,Zoustar,PP
+HK_2019_D153,,Track,,Declaration Of War,PPG
+HK_2019_D162,,Track,,Rios,PPG
+HK_2019_D170,,Track,,Exceed And Excel,PP
+HK_2019_D178,,Track,,Kuroshio,PPG
+HK_2019_D187,,Track,,Dutch Art,PP
+HK_2019_D196,,Track,,Es Que Love,PP
+HK_2019_D204,,Track,,Better Than Ready,PPG
+HK_2019_D212,,Track,,Declaration Of War,PP
+HK_2019_D221,,Track,,Not A Single Doubt,PPG
+HK_2019_D231,,Track,,Love Conquers All,PP
+HK_2019_D239,,Track,,Deep Field,PPG
+HK_2019_D247,,Track,,Unencumbered,PPG
+HK_2019_D255,,Track,,Highly Recommended,PPG
+HK_2019_D266,,Track,,Starspangledbanner,PP
+HK_2019_D274,,Track,,Lope de Vega,PPG
+HK_2019_D283,,Track,,Hussonet,PPG
+HK_2019_D294,,Track,,Iffraaj,PPG
+HK_2019_D302,,Track,,Captain Al,ISG
+HK_2019_D312,,Track,,Kodiac,ISG
+HK_2019_D320,,Track,,Animal Kingdom,PP
+HK_2019_D329,,Track,,Burgundy,PPG
+HK_2019_D337,,Track,,Wandjina,PPG
+HK_2019_D345,,Track,,Iffraaj,PP
+HK_2019_D353,,Track,,Lookin At Lucky,PP
+HK_2019_D362,,Track,,Ocean Park,PPG
+HK_2019_D370,,Track,,Barbados,PPG
+HK_2019_D381,,Track,,Nathaniel,PP
+HK_2019_D389,,Track,,Medaglia d'Oro,PP
+HK_2019_D398,,Track,,Not A Single Doubt,PPG
+HK_2019_D406,,Track,,Brazen Beau,PPG
+HK_2019_D416,,Track,,Kingman,PPG
+HK_2019_D424,,Track,,Lord Kanaloa,PP
+HK_2019_D435,,Gelding,,Zoustar,PP
+HK_2019_D444,,Track,,Mossman,PPG
+HK_2019_D453,,Track,,Toronado,PPG
+HK_2019_D461,,Track,,Gutaifan,PP
+HK_2019_D472,,Gelding,,More Than Ready,PPG
+HK_2019_D480,,Track,,Sebring,PP
+HK_2019_D489,,Track,,Outreach,PPG
+HK_2019_D497,,Track,,Zoustar,PPG
+HK_2019_D506,,Track,,Fastnet Rock,ISG
+HK_2019_D803,,Mare,,Time Thief,VIS
+HK_2019_D814,,Track,,Al Kazeem,VIS
+HK_2020_E003,,Track,,Redwood,PP
+HK_2020_E011,,Track,,Power,PPG
+HK_2020_E020,,Track,,Smart Missile,PPG
+HK_2020_E028,,Track,,Ferlax,PPG
+HK_2020_E037,,Track,,Smart Missile,PPG
+HK_2020_E046,,Track,,Slade Power,PP
+HK_2020_E054,,Track,,Olympic Glory,PP
+HK_2020_E066,,Track,,Proisir,PPG
+HK_2020_E074,,Track,,Unencumbered,PPG
+HK_2020_E082,,Track,,Deep Field,PPG
+HK_2020_E091,,Track,,Per Incanto,PPG
+HK_2020_E100,,Track,,Toronado,PPG
+HK_2020_E109,,Track,,Per Incanto,PPG
+HK_2020_E118,,Track,,Whittington,PPG
+HK_2020_E127,,Track,,No Nay Never,PP
+HK_2020_E135,,Track,,Ilovethiscity,PP
+HK_2020_E143,,Track,,Zebedee,PP
+HK_2020_E152,,Track,,Not A Single Doubt,PPG
+HK_2020_E161,,Track,,Darci Brahma,PPG
+HK_2020_E171,,Track,,Showcasing,PPG
+HK_2020_E180,,Track,,Dissident,PPG
+HK_2020_E190,,Track,,Australia,PP
+HK_2020_E198,,Track,,Galileo,PP
+HK_2020_E206,,Track,,Snitzel,PP
+HK_2020_E214,,Track,,Nicconi,PPG
+HK_2020_E223,,Track,,Dandy Man,PP
+HK_2020_E232,,Track,,Bold Silvano,PP
+HK_2020_E240,,Track,,Proisir,PP
+HK_2020_E250,,Track,,Sebring,PPG
+HK_2020_E258,,Track,,Iffraaj,PPG
+HK_2020_E266,,Track,,Star Witness,PPG
+HK_2020_E274,,Track,,American Pharoah,PP
+HK_2020_E283,,Track,,Reward For Effort,PPG
+HK_2020_E292,,Track,,Makfi,PPG
+HK_2020_E300,,Track,,Toronado,PPG
+HK_2020_E308,,Track,,Iffraaj,PPG
+HK_2020_E316,,Track,,Holy Roman Emperor,PP
+HK_2020_E324,,Track,,Artie Schiller,PPG
+HK_2020_E333,,Track,,Sizzling,PPG
+HK_2020_E343,,Track,,Sweynesse,PPG
+HK_2020_E351,,Track,,Medaglia d'Oro,PP
+HK_2020_E359,,Track,,Makfi,PPG
+HK_2020_E368,,Track,,Contributer,PPG
+HK_2020_E376,,Track,,Smart Missile,PPG
+HK_2020_E384,,Track,,Al Maher,PPG
+HK_2020_E392,,Track,,Shalaa,PPG
+HK_2020_E402,,Track,,Pins,PPG
+HK_2020_E412,,Track,,Salto,PP
+HK_2020_E422,,Track,,Tavistock,PP
+HK_2020_E433,,Track,,Iffraaj,PP
+HK_2020_E442,,Gelding,,Hinchinbrook,PP
+HK_2020_E450,,Track,,Darci Brahma,PPG
+HK_2020_E459,,Track,,Toronado,PP
+HK_2020_E467,,Track,,Artie Schiller,PPG
+HK_2020_E476,,Track,,Teofilo,PP
+HK_2020_E486,,Track,,Acclamation,ISG
+HK_2020_E495,,Track,,Ocean Park,ISG
+HK_2020_E808,,Track,,Galileo,VIS
+HK_2021_G005,,Track,,All Too Hard,PPG
+HK_2021_G014,,Track,,Rubick,PPG
+HK_2021_G022,,Track,,Battle Paint,PPG
+HK_2021_G031,,Track,,Holy Roman Emperor,PPG
+HK_2021_G041,,Track,,Smart Missile,PPG
+HK_2021_G049,,Track,,Outreach,PP
+HK_2021_G058,,Track,,So You Think,PPG
+HK_2021_G066,,Track,,Dark Angel,PPG
+HK_2021_G075,,Track,,Lope de Vega,PP
+HK_2021_G083,,Track,,Better Than Ready,PPG
+HK_2021_G094,,Track,,Excelebration,PP
+HK_2021_G103,,Track,,Toronado,PP
+HK_2021_G111,,Track,,Darci Brahma,PP
+HK_2021_G119,,Track,,Per Incanto,PPG
+HK_2021_G130,,Track,,Acclamation,PP
+HK_2021_G138,,Track,,Galileo,PP
+HK_2021_G146,,Track,,Medaglia d'Oro,PP
+HK_2021_G155,,Gelding,,Divine Prophet,PPG
+HK_2021_G164,,Track,,Pierro,PPG
+HK_2021_G172,,Track,,Mongolian Khan,PP
+HK_2021_G180,NZ / 8,10,123,Sweynesse,PPG
+HK_2021_G190,,Track,,Deep Impact,PP
+HK_2021_G198,,Gelding,,Awesome Rock,PPG
+HK_2021_G206,,Track,,Flying Artie,PP
+HK_2021_G214,,Track,,Flying Artie,PPG
+HK_2021_G222,,Track,,Dabirsim,PP
+HK_2021_G231,,Track,,Havana Gold,PP
+HK_2021_G239,,Track,,Pride Of Dubai,PP
+HK_2021_G248,,Track,,Medaglia d'Oro,PPG
+HK_2021_G256,,Track,,Redwood,PP
+HK_2021_G264,,Track,,Exceed And Excel,PPG
+HK_2021_G272,,Track,,Star Witness,PPG
+HK_2021_G280,,Track,,Ocean Park,PPG
+HK_2021_G288,,Gelding,,Querari,PP
+HK_2021_G298,,Track,,Belardo,PP
+HK_2021_G306,,Track,,All Too Hard,PP
+HK_2021_G314,,Track,,Ambidexter,PPG
+HK_2021_G322,,Track,,Pierro,PPG
+HK_2021_G333,,Track,,Capitalist,PP
+HK_2021_G341,,Track,,El Roca,PPG
+HK_2021_G351,,Track,,Coulsty,PP
+HK_2021_G360,,Track,,Shalaa,PPG
+HK_2021_G368,FR / 7,11,31,Wootton Bassett,PP
+HK_2021_G380,,Track,,Frosted,PPG
+HK_2021_G390,,Track,,Tivaci,PPG
+HK_2021_G399,,Track,,Cable Bay,PPG
+HK_2021_G408,,Track,,Mshawish,PP
+HK_2021_G416,,Track,,Vancouver,PPG
+HK_2021_G425,,Track,,Telperion,PPG
+HK_2021_G435,,Track,,Fastnet Rock,PP
+HK_2021_G443,,Track,,Starcraft,PPG
+HK_2021_G453,,Track,,Maurice,PP
+HK_2021_G463,AUS / 8,11,63,Tavistock,ISG
+HK_2021_G471,,Track,,Deep Field,ISG
+HK_2021_G801,,Track,,Maurice,VIS
+HK_2021_G810,,Track,,New Approach,VIS
+HK_2021_H002,,Track,,Astern,PPG
+HK_2021_H011,NZ / 8,12,32,Foxwedge,PPG
+HK_2022_H020,,Track,,All Too Hard,PPG
+HK_2022_H028,,Track,,Written Tycoon,PPG
+HK_2022_H036,,Track,,Per Incanto,PPG
+HK_2022_H044,,Track,,Shamexpress,PPG
+HK_2022_H053,,Track,,Deep Field,PPG
+HK_2022_H061,,Gelding,,Zoustar,PPG
+HK_2022_H069,,Track,,Love Conquers All,PP
+HK_2022_H077,,Track,,Astern,PPG
+HK_2022_H087,NZ / 8,12,31,Per Incanto,PP
+HK_2022_H095,AUS / 7,12,48,Dundeel,PPG
+HK_2022_H104,,Track,,Per Incanto,PPG
+HK_2022_H112,,Track,,Kodi Bear,PP
+HK_2022_H120,,Track,,Deep Impact,PP
+HK_2022_H128,,Track,,Pride Of Dubai,PPG
+HK_2022_H136,,Track,,Medaglia d'Oro,PP
+HK_2022_H145,,Filly,,Headwater,PPG
+HK_2022_H153,,Track,,Swiss Ace,PP
+HK_2022_H161,GB / 6,12,66,Dark Angel,PP
+HK_2022_H169,,Track,,Brazen Beau,PP
+HK_2022_H177,AUS / 7,09,58,Charm Spirit,PPG
+HK_2022_H185,,Track,,Rothesay,PPG
+HK_2022_H194,,Track,,Zoustar,PPG
+HK_2022_H202,,Track,,Not A Single Doubt,PPG
+HK_2022_H211,,Track,,Mo Town,PPG
+HK_2022_H219,IRE / 6,12,69,Galileo Gold,PP
+HK_2022_H229,,Track,,Swiss Ace,PP
+HK_2022_H238,,Track,,So You Think,PPG
+HK_2022_H247,,Track,,Deep Field,PPG
+HK_2022_H255,,Track,,Decorated Knight,PP
+HK_2022_H263,,Track,,Deep Field,PP
+HK_2022_H273,,Track,,Demerit,PPG
+HK_2022_H281,,Track,,Star Turn,PPG
+HK_2022_H289,NZ / 7,12,39,Derryn,PPG
+HK_2022_H297,,Track,,Olympic Glory,PP
+HK_2022_H305,,Track,,Capitalist,PPG
+HK_2022_H313,,Track,,Tosen Stardom,PPG
+HK_2022_H321,AUS / 7,11,47,Deep Field,PPG
+HK_2022_H329,,Track,,Hat Trick,PP
+HK_2022_H338,AUS / 8,12,87,Deep Field,PP
+HK_2022_H347,,Track,,Starspangledbanner,PPG
+HK_2022_H356,BRZ / 7,11,55,Kentuckian,PP
+HK_2022_H364,,Track,,Brave Smash,PPG
+HK_2022_H373,,Track,,Sir Prancealot,PPG
+HK_2022_H381,,Track,,Iffraaj,PP
+HK_2022_H390,,Track,,Capitalist,PP
+HK_2022_H398,,23,,Snitzel,PP
+HK_2022_H406,,Track,,Denman,PPG
+HK_2022_H414,,Track,,Star Witness,PPG
+HK_2022_H423,,Track,,Per Incanto,PPG
+HK_2022_H432,,Track,,Tavistock,PP
+HK_2022_H440,,Track,,So You Think,PPG
+HK_2022_H448,,Track,,So You Think,PPG
+HK_2022_H456,,Track,,Deep Field,PP
+HK_2022_H465,,Track,,Hellbent,PPG
+HK_2022_H474,,Track,,Lookin At Lucky,PP
+HK_2022_H483,,Track,,Written Tycoon,ISG
+HK_2022_H802,,Track,,Gold Allure,VIS
+HK_2022_H811,,Track,,Just A Way,VIS
+HK_2022_H819,,Track,,Dubawi,VIS
+HK_2023_J002,AUS / 6,11,32,No Nay Never,PPG
+HK_2023_J010,,Track,,Super One,PPG
+HK_2023_J018,,Track,,Churchill,PP
+HK_2023_J028,,Track,,Good Journey,PPG
+HK_2023_J037,NZ / 7,07,29,Proisir,PP
+HK_2023_J046,,Track,,Iffraaj,PPG
+HK_2023_J054,,Track,,Lonhro,PP
+HK_2023_J062,NZ / 6,10,145,Shamexpress,PPG
+HK_2023_J071,AUS / 6,12,55,Written By,PPG
+HK_2023_J080,,Track,,Deep Field,PP
+HK_2023_J090,,Track,,The Autumn Sun,PPG
+HK_2023_J098,NZ / 6,12,44,Sacred Falls,PPG
+HK_2023_J107,,Track,,Hot Streak,PP
+HK_2023_J115,AUS / 6,11,30,Deep Field,PPG
+HK_2023_J123,FR / 5,09,44,Starspangledbanner,PPG
+HK_2023_J131,IRE / 5,11,49,Mehmas,PPG
+HK_2023_J139,,Track,,Starspangledbanner,PP
+HK_2023_J147,,Track,,Grunt,PPG
+HK_2023_J156,,Track,,Contributer,PPG
+HK_2023_J164,NZ / 6,07,61,What's The Story,PPG
+HK_2023_J172,,Track,,Squamosa,PP
+HK_2023_J181,,Track,,Power,PPG
+HK_2023_J189,,Track,,Expert Eye,PP
+HK_2023_J197,NZ / 7,09,94,Vadamos,PP
+HK_2023_J205,,Track,,Vespa,PPG
+HK_2023_J213,,Gelding,,Lonhro,PP
+HK_2023_J222,AUS / 6,10,39,Pariah,PPG
+HK_2023_J230,,Track,,Time Test,PP
+HK_2023_J239,,Track,,Swiss Ace,PPG
+HK_2023_J247,,Track,,Satono Aladdin,PP
+HK_2023_J255,AUS / 5,11,23,Epaulette,PPG
+HK_2023_J263,AUS / 6,11,78,Written By,PPG
+HK_2023_J271,,Track,,Belardo,PP
+HK_2023_J279,NZ / 6,11,71,Swiss Ace,PPG
+HK_2023_J288,NZ / 6,11,36,U S Navy Flag,PPG
+HK_2023_J298,USA / 6,12,64,Hard Spun,PP
+HK_2023_J306,,Track,,Alabama Express,PPG
+HK_2023_J315,NZ / 6,11,46,Shamexpress,PPG
+HK_2023_J325,,Track,,Havana Gold,PPG
+HK_2023_J334,,Track,,All Too Hard,PPG
+HK_2023_J343,AUS / 5,12,107,All Too Hard,PPG
+HK_2023_J351,,Track,,Menari,PPG
+HK_2023_J360,AUS / 6,12,66,Artie Schiller,PP
+HK_2023_J368,,Track,,Brutal,PPG
+HK_2023_J376,,Track,,Deep Field,PPG
+HK_2023_J385,,Track,,Capitalist,PPG
+HK_2023_J393,IRE / 6,12,48,Estidhkaar,PP
+HK_2023_J401,AUS / 6,08,61,Showtime,PP
+HK_2023_J410,,Gelding,,Pierro,PPG
+HK_2023_J420,,Track,,I Am Invincible,ISG
+HK_2023_J429,,Gelding,,Better Than Ready,PP
+HK_2023_J437,AUS / 6,12,70,Toronado,PP
+HK_2023_J445,NZ / 6,11,67,Shamexpress,PP
+HK_2023_J453,,Track,,Proisir,PPG
+HK_2023_J467,NZ / 6,11,49,Per Incanto,PP
+HK_2023_J477,,Track,,El Roca,PPG
+HK_2023_J486,AUS / 6,10,59,Shooting To Win,PPG
+HK_2023_J494,NZ / 6,11,47,Redwood,PP
+HK_2023_J502,NZ / 6,11,33,Embellish,PPG
+HK_2023_J510,IRE / 5,11,54,Night Of Thunder,PPG
+HK_2023_J518,,Track,,Grunt,PPG
+HK_2023_J529,AUS / 7,12,41,Shooting To Win,PP
+HK_2023_J537,AUS / 6,12,83,Smart Missile,PP
+HK_2023_J547,,Track,,Rich Enuff,PPG
+HK_2023_J806,,Track,,Night Of Thunder,VIS
+HK_2023_J814,,Track,,Harbinger,VIS
+HK_2023_J823,,Track,,Mehmas,VIS
+HK_2024_K002,AUS / 6,Gelding,42,Harry Angel,PPG
+HK_2024_K010,GB / 5,12,73,Oasis Dream,PP
+HK_2024_K018,,Track,,Press Statement,PP
+HK_2024_K026,,Track,,Hellbent,PPG
+HK_2024_K035,,Track,,The Bold One,PP
+HK_2024_K043,,Track,,Hellbent,PPG
+HK_2024_K052,,Track,,Toronado,PPG
+HK_2024_K060,,Track,,Nicconi,PP
+HK_2024_K069,,Track,,Deep Field,PPG
+HK_2024_K078,,Track,,Put It Back,PP
+HK_2024_K086,,Track,,No Nay Never,PP
+HK_2024_K096,NZ / 6,06,53,Savabeel,PP
+HK_2024_K104,AUS / 5,09,33,Shalaa,PPG
+HK_2024_K112,NZ / 5,05,49,Contributer,PPG
+HK_2024_K120,NZ / 5,07,24,Wrote,PPG
+HK_2024_K130,AUS / 6,09,115,Rubick,PP
+HK_2024_K138,,Track,,Shamus Award,PPG
+HK_2024_K147,,Track,,Proisir,PPG
+HK_2024_K155,GB / 5,12,46,Iffraaj,PP
+HK_2024_K164,,24,,Sea The Stars,PP
+HK_2024_K172,AUS / 6,09,69,Puissance de Lune,PP
+HK_2024_K180,AUS / 5,11,68,Brutal,PPG
+HK_2024_K189,AUS / 5,12,35,Unite And Conquer,PPG
+HK_2024_K201,IRE / 4,11,78,No Nay Never,PP
+HK_2024_K209,NZ / 6,08,34,Per Incanto,PP
+HK_2024_K218,NZ / 5,10,86,Embellish,PPG
+HK_2024_K228,AUS / 6,12,50,Cluster,PP
+HK_2024_K237,,Track,,Exceed And Excel,PPG
+HK_2024_K245,NZ / 5,12,78,Ten Sovereigns,PPG
+HK_2024_K254,IRE / 4,09,54,Mohaather,PP
+HK_2024_K262,,Track,,Churchill,PP
+HK_2024_K270,,Track,,Brutal,PPG
+HK_2024_K279,AUS / 5,11,40,Star Turn,PPG
+HK_2024_K287,AUS / 5,11,31,Impending,PP
+HK_2024_K296,AUS / 5,06,118,Hellbent,PPG
+HK_2024_K304,,Track,,Ten Sovereigns,PPG
+HK_2024_K312,AUS / 5,11,74,Sebring Sun,PP
+HK_2024_K320,AUS / 5,10,49,Cosmic Force,PPG
+HK_2024_K328,,Track,,Sebring Sun,PPG
+HK_2024_K336,AUS / 5,12,31,Toronado,PPG
+HK_2024_K345,,25,,Shamexpress,PPG
+HK_2024_K354,GB / 4,12,35,Starspangledbanner,PPG
+HK_2024_K362,NZ / 5,08,56,Churchill,PP
+HK_2024_K370,AUS / 5,02,58,Toronado,PP
+HK_2024_K382,AUS / 5,Gelding,65,Divine Prophet,PP
+HK_2024_K390,AUS / 4,11,29,Nicconi,PPG
+HK_2024_K398,NZ / 5,12,69,Ardrossan,PPG
+HK_2024_K406,AUS / 4,10,58,Written Tycoon,PPG
+HK_2024_K414,,Track,,Capitalist,PPG
+HK_2024_K424,,Track,,So You Think,PP
+HK_2024_K434,AUS / 5,12,72,Exceed And Excel,PPG
+HK_2024_K443,NZ / 5,12,46,U S Navy Flag,PPG
+HK_2024_K456,,Gelding,,So You Think,ISG
+HK_2024_K466,,Track,,Lope de Vega,ISG
+HK_2024_K476,AUS / 5,12,52,Starspangledbanner,PP
+HK_2024_K484,AUS / 4,12,56,Hellbent,PPG
+HK_2024_K492,,25,,Alamosa,PP
+HK_2024_K500,NZ / 5,12,36,Preferment,PPG
+HK_2024_K510,,Track,,Bolt d'Oro,PP
+HK_2024_K518,,Track,,Tassort,PP
+HK_2024_K527,,Track,,Rubick,PPG
+HK_2024_K539,,Track,,Derryn,PPG
+HK_2024_K547,NZ / 4,11,60,Super Seth,PPG
+HK_2024_K556,AUS / 5,12,51,Vancouver,PPG
+HK_2024_K564,SAF / 5,09,82,Royal Mo,PP
+HK_2024_K572,AUS / 4,07,47,Toronado,PPG
+HK_2024_K580,AUS / 5,Gelding,44,Gold Standard,PPG
+HK_2024_K902,GB / 6,12,,Massaat,VIS
+HK_2024_K910,,Track,,Palace Malice,VIS
+HK_2024_K919,,Track,,Dubawi,VIS
+HK_2024_K928,,Track,,Epiphaneia,VIS
+HK_2025_L001,AUS / 4,Gelding,48,Capitalist,PPG
+HK_2025_L009,AUS / 4,11,40,Smart Missile,PPG
+HK_2025_L019,AUS / 5,10,73,I Am Immortal,PP
+HK_2025_L028,IRE / 4,11,79,City Light,PP
+HK_2025_L036,AUS / 4,08,45,Frosted,PPG
+HK_2025_L045,NZ / 5,07,52,Per Incanto,PPG
+HK_2025_L053,AUS / 6,10,61,Justify,PP
+HK_2025_L062,,Track,,Headwater,PPG
+HK_2025_L070,,Track,,Trapeze Artist,PPG
+HK_2025_L078,,25,,Ocean Park,PP
+HK_2025_L086,AUS / 4,07,43,Hellbent,PPG
+HK_2025_L095,,Track,,Swiss Ace,PP
+HK_2025_L104,AUS / 4,06,49,Star Turn,PPG
+HK_2025_L112,IRE / 4,06,98,Tamayuz,PP
+HK_2025_L121,AUS / 5,12,67,Rich Enuff,PP
+HK_2025_L130,,Track,,Proisir,PPG
+HK_2025_L138,NZ / 4,11,32,Almanzor,PPG
+HK_2025_L147,,Track,,Too Darn Hot,PP
+HK_2025_L155,AUS / 5,12,61,Starspangledbanner,PP
+HK_2025_L163,AUS / 4,07,29,Spieth,PPG
+HK_2025_L171,NZ / 5,10,78,Proisir,PP
+HK_2025_L179,AUS / 4,02,69,Deep Field,PPG
+HK_2025_L187,GB / 4,12,80,Ghaiyyath,PP
+HK_2025_L196,NZ / 4,10,67,Spirit Of Boom,PP
+HK_2025_L204,NZ / 4,11,58,Hello Youmzain,PPG
+HK_2025_L213,AUS / 4,10,71,Deep Field,PP
+HK_2025_L221,AUS / 4,10,64,Sun City,PP
+HK_2025_L230,AUS / 4,02,87,Tagaloa,PPG
+HK_2025_L240,GB / 3,11,70,Ten Sovereigns,PP
+HK_2025_L250,AUS / 3,11,50,Churchill,PPG
+HK_2025_L260,AUS / 4,03,49,Shalaa,PPG
+HK_2025_L268,AUS / 4,12,59,Castelvecchio,PP
+HK_2025_L277,NZ / 4,08,45,Savabeel,PPG
+HK_2025_L286,AUS / 4,12,45,All Too Hard,PPG
+HK_2025_L295,,Track,,Portland Sky,PPG
+HK_2025_L303,IRE / 3,11,51,Sea The Moon,PP
+HK_2025_L312,AUS / 4,11,63,Capitalist,PP
+HK_2025_L320,AUS / 4,Gelding,51,Exceedance,PPG
+HK_2025_L329,AUS / 4,11,44,Toronado,PPG
+HK_2025_L338,AUS / 4,11,62,Overshare,PP
+HK_2025_L347,AUS / 4,11,59,Maurice,PPG
+HK_2025_L356,NZ / 4,11,66,Contributer,PP
+HK_2025_L371,IRE / 4,12,51,Camelot,PP
+HK_2025_L381,AUS / 5,Gelding,56,Tassort,PP
+HK_2025_L391,NZ / 4,11,52,Shamexpress,PPG
+HK_2025_L400,AUS / 4,12,48,Admire Mars,PPG
+HK_2025_L413,NZ / 5,Gelding,64,U S Navy Flag,PP
+HK_2025_L424,AUS / 4,12,50,Zousain,PPG
+HK_2025_L435,AUS / 4,03,76,Zoustar,PP
+HK_2025_L446,AUS / 4,03,56,Kingman,PPG
+HK_2025_L455,AUS / 3,09,50,Zousain,PPG
+HK_2025_L469,AUS / 4,10,66,Extreme Choice,PP
+HK_2025_L481,AUS / 4,Gelding,68,Wootton Bassett,PP
+HK_2025_L502,AUS / 4,11,52,Russian Camelot,PPG
+HK_2025_L515,BRZ / 4,12,80,Outstrip,PP
+HK_2025_L528,AUS / 4,10,62,Deep Field,PP
+HK_2025_L537,AUS / 4,12,52,Russian Revolution,PPG
+HK_2025_L553,AUS / 4,10,67,Universal Ruler,PP
+HK_2025_L901,,Track,,Screen Hero,VIS
+HK_2025_L911,,Track,,Camelot,VIS
+HK_2025_L920,,Track,,Shamardal,VIS
+HK_2026_M010,NZ / 4,10,52,Ardrossan,PPG
+HK_2026_M032,AUS / 5,11,63,Kingman,PP
+HK_2026_M053,FR / 3,11,64,Goken,PP
+HK_2026_M065,AUS / 4,11,73,Pierro,PP
+HK_2026_M078,AUS / 4,07,50,Needs Further,PPG
+HK_2026_M112,AUS / 4,12,68,Russian Revolution,PP
+HK_2026_M157,NZ / 4,11,66,El Roca,PP
+HK_2012_P014,,Track,,Fastnet Rock,PPG
+HK_2012_P025,,Track,,O'Reilly,PPG
+HK_2012_P034,,Track,,Acclamation,PP
+HK_2012_P046,,Track,,Refuse To Bend,PP
+HK_2012_P057,,Track,,Magic Albert,PPG
+HK_2012_P067,,Track,,Keeninsky,PP
+HK_2012_P077,,Track,,Falkirk,PPG
+HK_2012_P087,,Track,,Stratum,PPG
+HK_2012_P097,,Track,,Choisir,PP
+HK_2012_P106,,Track,,Written Tycoon,PP
+HK_2012_P117,,Track,,Oasis Dream,PP
+HK_2012_P126,,Track,,Hannouma,PP
+HK_2012_P136,,Track,,Danroad,PPG
+HK_2012_P149,,Track,,Show A Heart,PPG
+HK_2012_P159,,Track,,Coats Choice,PPG
+HK_2012_P169,,Track,,Commands,PP
+HK_2012_P178,,Gelding,,Encosta de Lago,PPG
+HK_2012_P190,,Track,,Bahamian Bounty,PP
+HK_2012_P199,,Track,,Ekraar,PPG
+HK_2012_P211,,Track,,Lonhro,PP
+HK_2012_P222,,Track,,Bahamian Bounty,PP
+HK_2012_P230,,Track,,Encosta de Lago,ISG
+HK_2012_P241,,Gelding,,Tale Of The Cat,ISG
+HK_2012_P250,,Track,,Pendragon,PP
+HK_2012_P260,,Track,,Not A Single Doubt,PPG
+HK_2012_P268,,Track,,Dark Angel,PPG
+HK_2012_P278,,Track,,Not A Single Doubt,PP
+HK_2012_P286,,Track,,Commands,PPG
+HK_2012_P295,,Track,,Towkay,PPG
+HK_2012_P304,,Track,,Any Given Saturday,PPG
+HK_2012_P315,,Track,,Casino Prince,PP
+HK_2012_P328,,Track,,Mujahid,PP
+HK_2012_P340,,Track,,Henrythenavigator,PPG
+HK_2012_P350,,Track,,Cape Cross,PP
+HK_2012_P361,,Track,,Keeper,ISG
+HK_2012_P372,,Track,,Lonhro,ISG
+HK_2012_P380,,Track,,Encosta de Lago,PPG
+HK_2012_P388,,Track,,Sakhee's Secret,PP
+HK_2012_P397,,Track,,Manduro,PP
+HK_2012_P405,,Track,,Patapan,PPG
+HK_2012_P415,,Track,,Rakti,PP
+HK_2012_P424,,Track,,Red Clubs,PP
+HK_2012_P432,,Track,,Darci Brahma,PPG
+HK_2012_P440,,10,,More Than Ready,PP
+HK_2012_P449,,Track,,Lucky Sabre,PPG
+HK_2013_S005,,Track,,Matsurida Gogh,PPG
+HK_2013_S013,,Track,,Castledale,PPG
+HK_2013_S021,,Track,,Encosta de Lago,PPG
+HK_2013_S032,,Track,,O'Reilly,PPG
+HK_2013_S044,,Track,,Towkay,PPG
+HK_2013_S052,,Track,,Encosta de Lago,PP
+HK_2013_S061,,Track,,Elusive Quality,PPG
+HK_2013_S072,,Track,,Giant's Causeway,PP
+HK_2013_S081,,Track,,Patapan,PP
+HK_2013_S090,,Track,,Guillotine,PPG
+HK_2013_S098,,Track,,Volksraad,PPG
+HK_2013_S106,,Track,,Clodovil,PP
+HK_2013_S114,,Track,,Holy Roman Emperor,PPG
+HK_2013_S122,,Track,,Nayef,PP
+HK_2013_S131,,Track,,Encosta de Lago,PPG
+HK_2013_S140,,Track,,Volksraad,PPG
+HK_2013_S148,,Track,,Ransom O'War,PPG
+HK_2013_S157,,Track,,Goldkeeper,PPG
+HK_2013_S165,,Track,,Mossman,PP
+HK_2013_S175,,Track,,Bernardini,PPG
+HK_2013_S185,,Track,,Sandtrap,PPG
+HK_2013_S193,,Track,,Pastoral Pursuits,PP
+HK_2013_S201,,Track,,Akhadan,PPG
+HK_2013_S210,,Track,,Murtajill,PPG
+HK_2013_S218,,Track,,Bahamian Bounty,ISG
+HK_2013_S228,,Track,,Not A Single Doubt,ISG
+HK_2013_S237,,Track,,Holy Roman Emperor,PP
+HK_2013_S245,,Track,,Written Tycoon,PPG
+HK_2013_S254,,Track,,Myboycharlie,PP
+HK_2013_S262,,Track,,Not A Single Doubt,PP
+HK_2013_S270,,Track,,Stravinsky,PPG
+HK_2013_S279,,Track,,Myboycharlie,PP
+HK_2013_S290,,Track,,Northern Meteor,PPG
+HK_2013_S299,,Track,,Mossman,PP
+HK_2013_S308,,Track,,Haatef,PP
+HK_2013_S317,,Track,,Teofilo,PP
+HK_2013_S326,,Track,,Tale Of The Cat,PPG
+HK_2013_S335,,Track,,Bernardini,ISG
+HK_2013_S343,,Track,,New Approach,ISG
+HK_2013_S351,,Track,,O'Reilly,PP
+HK_2013_S359,,Track,,Hussonet,PP
+HK_2013_S368,,Track,,Matty G,PPG
+HK_2013_S378,,Track,,Bachelor Duke,PP
+HK_2013_S386,,Track,,Pins,PPG
+HK_2013_S395,,Track,,Dane Shadow,PPG
+HK_2013_S403,,Track,,Don Eduardo,PP
+HK_2013_S412,,Track,,Mogok,PP
+HK_2013_S420,,Track,,Danerich,PPG
+HK_2013_S430,,Track,,Redoute's Choice,PPG
+HK_2013_S438,,Track,,Big Bad Bob,PP
+HK_2013_S446,,Track,,Keeper,PPG
+HK_2013_S622,,Track,,Honours List,VIS
+HK_2013_S630,,Track,,Chief Bearhart,VIS
+HK_2014_T008,,Track,,Good Journey,PPG
+HK_2014_T017,,Track,,Zed,PP
+HK_2014_T026,,Track,,Falkirk,PPG
+HK_2014_T036,,Track,,Not A Single Doubt,PPG
+HK_2014_T044,,Track,,Shaft,PPG
+HK_2014_T053,,Track,,Manduro,PP
+HK_2014_T061,,Track,,Bel Danoro,PPG
+HK_2014_T069,,Track,,Holy Roman Emperor,PPG
+HK_2014_T079,,Track,,Alamosa,PPG
+HK_2014_T087,,Track,,Stratum,PPG
+HK_2014_T096,,Track,,Myboycharlie,PP
+HK_2014_T104,,Track,,Zamindar,PP
+HK_2014_T113,,Track,,Oratorio,PP
+HK_2014_T122,,Track,,Hard Spun,PP
+HK_2014_T130,,Track,,Holy Roman Emperor,PPG
+HK_2014_T139,,Track,,Mastercraftsman,PPG
+HK_2014_T147,,Track,,Holy Roman Emperor,PP
+HK_2014_T155,,Track,,Raven's Pass,PPG
+HK_2014_T164,,Track,,Trotamondo,PP
+HK_2014_T172,,Track,,Blevic,PP
+HK_2014_T181,,Track,,Battle Paint,PPG
+HK_2014_T190,,Track,,Footstepsinthesand,PP
+HK_2014_T199,,Track,,Kitten's Joy,PP
+HK_2014_T207,,Track,,Elusive City,PP
+HK_2014_T215,,Track,,Floral Pegasus,PPG
+HK_2014_T223,,Track,,Dylan Thomas,PPG
+HK_2014_T231,,Track,,Dutch Art,PPG
+HK_2014_T239,,Track,,Jet Spur,PP
+HK_2014_T248,,Track,,Myboycharlie,PPG
+HK_2014_T257,,Track,,Oratorio,PP
+HK_2014_T265,,Track,,Thorn Park,PPG
+HK_2014_T274,,Track,,Alamosa,PPG
+HK_2014_T283,,Track,,Testa Rossa,PPG
+HK_2014_T291,,Track,,Approve,PP
+HK_2014_T299,,Track,,Fastnet Rock,PP
+HK_2014_T307,,Track,,More Than Ready,PP
+HK_2014_T316,,Track,,Mr Nancho,PP
+HK_2014_T325,,Track,,Mastercraftsman,ISG
+HK_2014_T334,,Track,,Statue Of Liberty,ISG
+HK_2014_T342,,Track,,Magic Albert,ISG
+HK_2014_T350,,Track,,Encosta de Lago,PP
+HK_2014_T358,,Track,,Murtajill,PPG
+HK_2014_T369,,Track,,Acclamation,PP
+HK_2014_T378,,Track,,Don Eduardo,PP
+HK_2014_T386,,Track,,Zabeel,PPG
+HK_2014_T395,,Track,,Thorn Park,PPG
+HK_2014_T403,,Track,,Time Thief,PP
+HK_2014_T412,,Track,,Bertolini,PP
+HK_2014_T420,,Track,,Brackenbury,PP
+HK_2014_T429,,Track,,Not A Single Doubt,PPG
+HK_2014_T603,,Track,,Dubai Destination,VIS
+HK_2014_T611,,Track,,Falkirk,VIS
+HK_2014_T619,,Track,,Elvstroem,VIS
+HK_2015_V006,,Track,,Freeze,PPG
+HK_2015_V015,,Track,,Battle Paint,PP
+HK_2015_V024,,Track,,Darci Brahma,PPG
+HK_2015_V034,,Track,,Iffraaj,PPG
+HK_2015_V043,,Track,,Thorn Park,PPG
+HK_2015_V052,,Track,,Holy Roman Emperor,PP
+HK_2015_V060,,Track,,Bernardini,PPG
+HK_2015_V069,,Track,,Street Sense,PPG
+HK_2015_V077,,Track,,Lonhro,PP
+HK_2015_V085,,Track,,Dane Shadow,PPG
+HK_2015_V093,,Track,,Postponed,PP
+HK_2015_V102,,Track,,Magic Albert,PPG
+HK_2015_V111,,Track,,Aussie Rules,PP
+HK_2015_V122,,Track,,Dark Angel,PPG
+HK_2015_V131,,Track,,High Chaparral,PP
+HK_2015_V141,,Track,,Manhattan Rain,PPG
+HK_2015_V150,,Track,,Snitzel,PP
+HK_2015_V159,,Track,,O'Reilly,PPG
+HK_2015_V167,,Track,,Polan,PP
+HK_2015_V176,,Track,,Youmzain,PP
+HK_2015_V184,,Track,,War Front,PP
+HK_2015_V193,,Track,,Galileo,PP
+HK_2015_V201,,Track,,Falvelon,PPG
+HK_2015_V212,,Track,,Hussonet,PPG
+HK_2015_V221,,Track,,I Am Invincible,PPG
+HK_2015_V229,,Track,,Red Giant,PPG
+HK_2015_V238,,Track,,Smadoun,PPG
+HK_2015_V248,,Track,,Fastnet Rock,PPG
+HK_2015_V258,,Track,,Not A Single Doubt,PPG
+HK_2015_V266,,Track,,Rip Van Winkle,PP
+HK_2015_V276,,Gelding,,Savabeel,PPG
+HK_2015_V287,,Track,,Shocking,PPG
+HK_2015_V296,,Track,,Thorn Park,PPG
+HK_2015_V306,,Track,,Snitzel,PPG
+HK_2015_V314,,Track,,Choisir,ISG
+HK_2015_V323,,Track,,Excellent Art,ISG
+HK_2015_V331,,Track,,Kodiac,ISG
+HK_2015_V340,,Track,,Hinchinbrook,PP
+HK_2015_V350,,Track,,Shamardal,PP
+HK_2015_V362,,Track,,Written Tycoon,PP
+HK_2015_V370,,Track,,Holy Roman Emperor,PP
+HK_2015_V380,,Track,,Road To Rock,PP
+HK_2015_V389,,Track,,Magic Albert,PPG
+HK_2015_V397,,Track,,Hinchinbrook,PPG
+HK_2015_V405,,Track,,Medicean,PP
+HK_2015_V413,,Track,,Hard Spun,PP
+HK_2015_V422,,Track,,Starcraft,PPG
+HK_2015_V607,,Track,,Arakan,VIS
+HK_2015_V615,,Track,,Oasis Dream,VIS
+HK_2015_V627,,Track,,Magnus,VIS
+HK_2015_V635,,Horse,,Shamardal,VIS
