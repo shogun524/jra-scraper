@@ -70,6 +70,45 @@ def jra_odds(day, name):
     return out, url
 
 
+def nk_odds(day, rno):
+    """netkeiba の海外レース(JRAが売るもの)の単勝オッズ。発売前は予想オッズ(status=yoso)。
+    戻り値 ({馬番: (オッズ, 人気, カナ名, "JPN" か "")}, status)。レースIDは 2026H10201<R>(12/13 香港国際競走で確認)"""
+    import json as _j
+    rid = f"{day[:4]}H10201{rno:02d}"
+    h = get(f"https://race.netkeiba.com/api/api_get_jra_odds.html?race_id={rid}&type=1&action=init")
+    try:
+        js = _j.loads(h or "{}")
+    except ValueError:
+        return {}, ""
+    od = ((js.get("data") or {}) if isinstance(js.get("data"), dict) else {}).get("odds") or {}
+    win = {}
+    for k, v in (od.get("1") or {}).items():
+        try:
+            win[int(k)] = float(v[0] if isinstance(v, list) else v)
+        except (ValueError, TypeError):
+            pass
+    if not win:
+        return {}, ""
+    # 調教国: 出馬表の厩舎が「美浦」「栗東」なら日本馬
+    jp, kana = set(), {}
+    sh = get(f"https://race.netkeiba.com/race/shutuba_abroad.html?race_id={rid}", enc="euc-jp")
+    if sh:
+        from bs4 import BeautifulSoup
+        for tr in BeautifulSoup(sh, "html.parser").select("tr.HorseList"):
+            tds = [td.get_text(" ", strip=True) for td in tr.find_all("td")]
+            if len(tds) < 8:
+                continue
+            try:
+                no = int(tds[1])
+            except ValueError:
+                continue
+            kana[no] = tds[3].split()[0] if tds[3] else ""
+            if any(("美浦" in t or "栗東" in t) for t in tds[5:9]):
+                jp.add(no)
+    rk = {k: i + 1 for i, k in enumerate(sorted(win, key=win.get))}
+    return {k: (v, rk[k], kana.get(k, ""), "JPN" if k in jp else "") for k, v in win.items()}, str(js.get("status") or "")
+
+
 def joint(p):
     """1着率 → 3連単の確率(2着は^0.838、3着は^0.713 で人気馬を割り引く。JRAと同じ)"""
     a2 = {k: v ** 0.838 for k, v in p.items()}; a3 = {k: v ** 0.713 for k, v in p.items()}
@@ -115,6 +154,10 @@ def main():
     for n, g in t.groupby("rno"):
         info = infos[n]; g = g.sort_values("no")
         od, url = jra_odds(day, info.get("name", ""))
+        src = "JRA"
+        if not od and any(k in info.get("name", "").upper() for k in JRA_PAGES):
+            od, st = nk_odds(day, n)   # JRAのページがまだなら netkeiba(発売前は予想オッズ)
+            src = "予想オッズ" if st == "yoso" else "netkeiba"
         nums = [int(x) for x in g["no"]]
         ai = dict(zip(nums, g["ai"]))
         mode = "ai"
@@ -124,7 +167,7 @@ def main():
             q = {k: (1 / od[k][0]) * (np.exp(-0.67) if od[k][3] == "JPN" else 1.0) for k in nums}; s = sum(q.values()); q = {k: v / s for k, v in q.items()}
             z = {k: w[0] * np.log(q[k]) + w[1] * np.log(max(ai[k], 1e-6)) for k in nums}
             m = max(z.values()); e = {k: np.exp(v - m) for k, v in z.items()}; s = sum(e.values()); p = {k: v / s for k, v in e.items()}
-            mode = "odds"
+            mode = "yoso" if src == "予想オッズ" else "odds"
         else:
             p = ai
         J = joint(p)
