@@ -546,7 +546,7 @@ function mergePdf(L, lay, ts, v){ var o = document.getElementById('mpdfo'); if (
     .catch(function(e){ o.textContent = 'PDFを作れませんでした: ' + e; }); };
   if (window.PDFLib) go(); else { var sc = document.createElement('script'); sc.src = 'pdf-lib.min.js'; sc.onload = go; sc.onerror = function(){ o.textContent = 'PDFの道具を読み込めませんでした'; }; document.head.appendChild(sc); } }
 // 12/12: 選んだレースを、画面の表そのまま1つのPDFファイルに(html2canvas で画像にして jsPDF で1枚1レース or 2レースで1枚)
-function savePdf(v, lay){ var o = document.getElementById('spdfo'), els = [].slice.call(document.querySelectorAll('.pr[data-k]')).filter(function(e){ return !(S.prOff || {})[e.dataset.k]; });
+function savePdf(v, lay){ var o = document.getElementById('spdfo') || document.getElementById('mpdfo'), els = [].slice.call(document.querySelectorAll('.pr[data-k]')).filter(function(e){ return !(S.prOff || {})[e.dataset.k]; });
   if (!els.length) { o.textContent = 'レースを選んでください'; return; }
   var need = [['html2canvas', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'], ['jspdf', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js']];
   var load = function(i, cb){ if (i >= need.length) return cb(); if (window[need[i][0]]) return load(i + 1, cb); var sc = document.createElement('script'); sc.src = need[i][1]; sc.onload = function(){ load(i + 1, cb); }; sc.onerror = function(){ o.textContent = 'PDFの道具を読み込めませんでした'; }; document.head.appendChild(sc); };
@@ -582,7 +582,7 @@ function printPage(v){
   document.querySelectorAll('[data-prk]').forEach(function(a){ a.onclick = function(){ S.prOff = S.prOff || {}; var k = a.dataset.prk; if (S.prOff[k]) delete S.prOff[k]; else S.prOff[k] = 1; upd(); }; });
   document.querySelectorAll('[data-prall]').forEach(function(a){ a.onclick = function(){ S.prOff = S.prOff || {}; var on = a.dataset.prall == '1';
     races().filter(inV).forEach(function(R){ if (on) delete S.prOff[R.k]; else S.prOff[R.k] = 1; }); upd(); }; });
-  document.querySelectorAll('[data-mpdf]').forEach(function(a){ a.onclick = function(){ fetch('pdf/index.json', {cache: 'no-store'}).then(function(r){ return r.ok ? r.json() : {}; }).catch(function(){ return {}; }).then(function(J){ mergePdf(selRaces(v), a.dataset.mpdf, (J || {}).ts, v); }); }; });
+  document.querySelectorAll('[data-mpdf]').forEach(function(a){ a.onclick = function(){ fetch('pdf/index.json', {cache: 'no-store'}).then(function(r){ return r.ok ? r.json() : {}; }).catch(function(){ return {}; }).then(function(J){ if (J && J.per_race) mergePdf(selRaces(v), a.dataset.mpdf, J.ts, v); else savePdf(v, a.dataset.mpdf); }); }; });   // 12/13: 印刷用PDFが無いページ(香港など)は画面の表をそのままPDFに
   // 12/12: 前もって作ってあるPDF(pdf/index.json があるサイトだけ)。スマホはPDFを開いて「共有」→「プリント」が一番確実
   fetch('pdf/index.json', {cache: 'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(J){ var el = document.getElementById('pdfl'); if (!J || !el || !J.files) return;
     el.innerHTML = '<h2 class="sec">PDFで印刷(スマホはこちらが確実)</h2><div class="pills">' + J.files.map(function(f){ return '<a href="pdf/' + encodeURIComponent(f.file) + '?t=' + (J.ts || '') + '" target="_blank" rel="noopener">' + f.label + ' <small>(' + f.pages + '枚)</small></a>'; }).join('') + '</div>' + (false ? '<div style="margin-top:6px"><b>選んだレースだけのPDF</b>(上で選んだ' + selRaces(v).length + 'レース): <a class="btn ghost" data-mpdf="1">1枚1レース</a> <a class="btn ghost" data-mpdf="2">2レースで1枚</a> <span id="mpdfo"></span></div>' : '') + '<p class="note">開いたPDFを「共有」→「プリント」で印刷できます。' + (J.made ? J.made + 'に作ったもの(前日の夜の予想。当日のオッズは入っていません)。' : '') + '</p>';
