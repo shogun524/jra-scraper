@@ -1,0 +1,60 @@
+name: 香港AIのページ
+on:
+  schedule:
+    # 香港の開催日(水・土・日)の JST 8:00〜23:00 に20分おき(UTC 23:00〜14:00)
+    - cron: "*/20 23 * * 2,5,6"
+    - cron: "*/20 0-14 * * 0,3,6"
+    # 前日の夜(JST 19・21・23時)に翌日の出走表で
+    - cron: "7 10,12,14 * * 2,5,6"
+  workflow_dispatch:
+    inputs:
+      date: {description: '日付(YYYY-MM-DD。空なら今日)', default: ''}
+      venue: {description: 'ST か HV(空なら自動)', default: ''}
+  push:
+    paths: ['tools/hk/site_go.txt']
+concurrency:
+  group: jra-pages
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q pandas numpy lightgbm requests beautifulsoup4 scipy
+      - name: 香港のデータ
+        run: |
+          git fetch --depth=1 origin hkdata
+          mkdir -p hkdata && git --work-tree=hkdata checkout FETCH_HEAD -- .
+      - name: 予想
+        id: pred
+        run: |
+          [ -f data/hk/hk_win.txt ] || { echo "モデルがまだありません"; exit 0; }
+          D="${{ github.event.inputs.date }}"; [ -z "$D" ] && D=$(TZ=Asia/Tokyo date +%F)
+          # 夜(JST 18時以降)は翌日のレースを出す(香港国際競走の前日など)
+          if [ -z "${{ github.event.inputs.date }}" ] && [ "$(TZ=Asia/Tokyo date +%H)" -ge 18 ]; then D=$(TZ=Asia/Tokyo date -d tomorrow +%F); fi
+          set +e
+          for V in ${{ github.event.inputs.venue || 'ST HV' }}; do
+            python tools/hk/hk_predict.py "$D" "$V" hkdata data/hk out && { echo "ok=true" >> "$GITHUB_OUTPUT"; break; }
+          done
+          true
+      - name: ページに出す
+        if: steps.pred.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p site && git fetch --depth=1 origin gh-pages && git --work-tree=site checkout FETCH_HEAD -- .
+          mkdir -p site/hk && cp out/aite_data.json site/hk/
+          python - <<'PY'
+          import json
+          tpl = open("src/ui_page.html", encoding="utf-8").read()
+          cfg = dict(name="香港AI", unit="馬", old="../index.html", rate={"3t": 0.75, "3f": 0.75, "2f": 0.825, "wide": 0.825}, bts=["3t", "3f", "2f", "wide"], colors={})
+          open("site/hk/index.html", "w", encoding="utf-8").write(tpl.replace("/*CFG*/null", json.dumps(cfg, ensure_ascii=False)))
+          PY
+          cd site && git init -q && git checkout -q -b gh-pages
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "香港AI $(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" gh-pages
