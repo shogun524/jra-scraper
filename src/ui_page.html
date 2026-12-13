@@ -430,9 +430,17 @@ function posBox(R){ var E = (R.ent || []).filter(function(e){ return e.ps; }); i
   var col = function(k, th){ var L = E.slice().sort(function(a, b){ return b.ps[k] - a.ps[k]; }), T = 0, out = [];
     L.forEach(function(e){ if (T < th && e.ps[k] >= (k == 1 ? .02 : .03)) { out.push(e.c); T += e.ps[k]; } }); return out; };
   var c1 = H.slice(0, 2).map(function(e){ return e.c; }), c2 = col(1, .7), c3 = col(2, .7);
-  var pts = 0; c1.forEach(function(a){ c2.forEach(function(b){ if (b == a) return; c3.forEach(function(c){ if (c != a && c != b) pts++; }); }); });
+  var pts = 0, inv = 0, miss = 0, got = 0; prep(R);
+  c1.forEach(function(a){ c2.forEach(function(b){ if (b == a) return; c3.forEach(function(c){ if (c == a || c == b) return; pts++;
+    var o = R._O[a + '-' + b + '-' + c]; if (o > 0) { inv += 1 / o; got++; } else if (R.tmx > 0) { inv += 1 / R.tmx; miss++; } }); }); });
+  // 12/13: 合成オッズ = 1 ÷ (各組の 1/オッズ の合計)。人気上位(締切30分前から600組・それより前は300組)に無い組は、取った一番下のオッズ(R.tmx)以上なので、tmx倍として計算(=合成オッズは少し低め・控えめに出る)
+  var syn = inv > 0 && (got + miss) == pts ? 1 / inv : null;
+  var synTxt = syn == null ? '<span style="color:#888">合成オッズ: 3連単オッズ待ち</span>'
+    : '合成オッズ <b style="font-size:1.1rem;color:' + (syn >= 3 ? '#C9362F' : syn >= 2 ? '#E06A2C' : '#1E5BC6') + '">' + (miss ? '約' : '') + syn.toFixed(2) + '倍</b>'
+      + ' <small>(' + pts + '点・各100円で' + (pts * 100).toLocaleString() + '円。どれが当たっても同じ払戻になるよう配分すると約' + Math.round(syn * pts * 100).toLocaleString() + '円)' + (miss ? '。' + miss + '組は人気' + (R.tn || '') + '位より下で、' + R.tmx + '倍として計算' : '') + '</small>';
   hd += '<div style="margin:0 0 8px;padding:8px 10px;border-radius:8px;background:#F6F7F9"><div><b>2列目・3列目の目安</b></div>'
     + '<div style="margin-top:4px;font-size:1.02rem"><b>' + c1.join('・') + '</b> → <b>' + c2.join('・') + '</b> → <b>' + c3.join('・') + '</b> <small>(' + pts + '点)</small></div>'
+    + '<div style="margin-top:4px">' + synTxt + '</div>'
     + '<div class="note" style="padding:2px 0 0">2列目は2着率、3列目は3着率の高い順に、合計70%に届くまで。2着率2%未満・3着率3%未満は入れない(実際に来たのは0.9%・1.4%)。'
     + 'この組み方の過去の成績(2022〜25年／2026年): 頭2頭の合計60%以上のレースで 平均26点・的中39%／42%・回収75%／71%。全レースだと平均30点・的中32%／35%・回収72%／70%。'
     + '点数を減らすなら合計60%まで(平均15点・的中30%／32%)。</div></div>';
