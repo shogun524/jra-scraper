@@ -127,6 +127,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # 香港AIの最新予想(hkout ブランチ)を取り込む
+          if git fetch -q --depth=1 origin hkout 2>/dev/null; then mkdir -p hkx && git --work-tree=hkx checkout FETCH_HEAD -- . && mkdir -p site/hk && cp -r hkx/hk/. site/hk/ && echo "香港も反映"; fi
           cd site
           git init -q
           git checkout -q -b gh-pages

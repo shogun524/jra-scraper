@@ -12,8 +12,11 @@ on:
       venue: {description: 'ST か HV(空なら自動)', default: ''}
   push:
     paths: ['tools/hk/site_go.txt']
+# 12/13: JRAのオッズ更新(1分おき)と同じ待ち行列にいると、待ちの間に押し出されて
+# 香港が全く更新されなかった。予想は待たずに作って hkout ブランチに置き、
+# ページへの反映は ①JRAのオッズ更新が毎回 hkout を取り込む ②下の deploy ジョブ の両方で行う。
 concurrency:
-  group: jra-pages
+  group: hk-pred
   cancel-in-progress: false
 permissions:
   contents: write
@@ -43,20 +46,41 @@ jobs:
             python tools/hk/hk_predict.py "$D" "$V" hkdata data/hk out && { echo "ok=true" >> "$GITHUB_OUTPUT"; break; }
           done
           true
-      - name: ページに出す
+      - name: 予想を hkout ブランチに置く
         if: steps.pred.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p site && git fetch --depth=1 origin gh-pages && git --work-tree=site checkout FETCH_HEAD -- .
-          mkdir -p site/hk && cp out/aite_data.json site/hk/
+          mkdir -p hkpage/hk && cp out/aite_data.json hkpage/hk/
           python - <<'PY'
           import json
           tpl = open("src/ui_page.html", encoding="utf-8").read()
           cfg = dict(name="香港AI", unit="馬", old="../index.html", rate={"3t": 0.75, "3f": 0.75, "2f": 0.825, "wide": 0.825}, bts=["3t", "3f", "2f", "wide"], colors={})
-          open("site/hk/index.html", "w", encoding="utf-8").write(tpl.replace("/*CFG*/null", json.dumps(cfg, ensure_ascii=False)))
+          open("hkpage/hk/index.html", "w", encoding="utf-8").write(tpl.replace("/*CFG*/null", json.dumps(cfg, ensure_ascii=False)))
           PY
+          [ -d out/pdf ] && cp -r out/pdf hkpage/hk/ || true
+          cd hkpage && git init -q && git checkout -q -b hkout
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "香港AI $(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" hkout
+  deploy:
+    needs: page
+    runs-on: ubuntu-latest
+    concurrency:
+      group: jra-pages
+      cancel-in-progress: false
+    steps:
+      - name: ページに出す
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          U="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          git init -q w && cd w
+          git fetch -q --depth=1 "$U" hkout || { echo "hkout がありません"; exit 0; }
+          mkdir -p ../hk && git --work-tree=../hk checkout FETCH_HEAD -- .
+          git fetch -q --depth=1 "$U" gh-pages && mkdir -p ../site && git --work-tree=../site checkout FETCH_HEAD -- .
+          cd .. && cp -r hk/hk/. site/hk/
           cd site && git init -q && git checkout -q -b gh-pages
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -q -m "香港AI $(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" gh-pages
+          git push -q -f "$U" gh-pages

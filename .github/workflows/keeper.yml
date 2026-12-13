@@ -68,6 +68,10 @@ jobs:
                 fi
               fi
             fi
+            # 香港(水・土・日 JST 8:00〜23:00)は5分おき。cron だけだと間が空くため
+            if { [ "$dow" = "3" ] || [ "$dow" = "6" ] || [ "$dow" = "7" ]; } && [ "$hm" -ge 0800 ] && [ "$hm" -lt 2300 ] && [ $((now - ${last_hk:-0})) -ge 290 ]; then
+              gh workflow run hk_site.yml --ref "${GITHUB_REF_NAME}" && last_hk=$now
+            fi
             sleep 30
           done
       - name: 自分を起こし直す(リレー)
