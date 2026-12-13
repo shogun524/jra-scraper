@@ -265,7 +265,7 @@ function racePage(k){
   h += favBox(R);
   var T = [['card','出走表'],['ai','AI予想']]; if (R.tk) T.push(['tk','展開']); T.push(['odds','オッズ'],['tool','計算・おすすめ']); if (resOrder(R)) T.push(['res','結果']);
   if (!T.some(function(x){ return x[0] == S.tab; })) S.tab = 'ai';
-  h += ntBtn(D.date + '_' + R.k);
+  if (CFG.unit == '馬') h += ntBtn(D.date + '_' + R.k);   // 12/13: 選んで通知は競馬(JRA・香港)だけ
   h += '<div class="tabs">' + T.map(function(x){ return '<a data-tab="' + x[0] + '" class="' + (S.tab == x[0] ? 'on' : '') + '">' + x[1] + '</a>'; }).join('') + '</div><div id="pane">' + pane(R) + '</div>';
   h += '<button class="btn ghost" id="pnow">このレースを印刷</button>';
   document.getElementById('app').innerHTML = h;
