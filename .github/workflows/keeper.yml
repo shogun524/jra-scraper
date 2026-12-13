@@ -56,7 +56,11 @@ jobs:
               for t in 0700 0930 1100 1230 1400 1530; do slot weekly_predict.yml $t 60; done
               for t in 1723 2023; do slot results_update.yml $t 90; done
               if [ "$hm" -ge 0830 ] && [ "$hm" -lt 1645 ] && [ $((now - last_odds)) -ge 50 ]; then   # 12/5: 5分→2分おき、12/13: →1分おき(1回の更新は印刷用PDFを作らない回で約1分40秒。前の回が動いている間は次が待ちになり、待ちは最新の1つだけ残る)
-                gh workflow run odds_update.yml --ref "${GITHUB_REF_NAME}" && last_odds=$now
+                # 12/13: 常駐の odds_live を優先(約1分おき)。止まっているときだけ1回ずつの odds_update を出す
+                lv=$(gh run list --workflow odds_live.yml --limit 3 --json status --jq '[.[]|select(.status=="in_progress" or .status=="queued")]|length' 2>/dev/null || echo 0)
+                if [ "$lv" = "0" ] && [ "$hm" -lt 1640 ]; then gh workflow run odds_live.yml --ref "${GITHUB_REF_NAME}" && echo "$(TZ=Asia/Tokyo date +%H:%M) 常駐オッズ更新を起動"; sleep 20
+                elif [ "$lv" = "0" ]; then gh workflow run odds_update.yml --ref "${GITHUB_REF_NAME}"; fi
+                last_odds=$now
               fi
             fi
             if [ $eve = 1 ]; then

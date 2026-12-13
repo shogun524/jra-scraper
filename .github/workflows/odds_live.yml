@@ -1,0 +1,71 @@
+name: JRAオッズ常駐更新
+
+# 12/13: 1回ずつ起動する odds_update は準備(取得・インストール・起動待ち)で毎回1分近くかかり、2分おきが限界だった。
+# 1つのジョブを開催日の昼に動かしっぱなしにして、オッズ取得→ページ作り→公開 を休まず繰り返す(約1分おき)。
+# 他の更新(予想・結果・香港)とぶつかったときは、相手の内容を消さないよう公開をやり直す。
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: jra-odds-live
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: 依存関係インストール
+        run: |
+          pip install -q pandas numpy beautifulsoup4 lxml requests lightgbm playwright pypdf
+          sudo apt-get install -y -qq fonts-noto-cjk fonts-ipaexfont >/dev/null 2>&1 || true
+          python -m playwright install chromium >/dev/null 2>&1 || true
+      - name: 常駐ループ
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          U="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          git init -q pg && cd pg && git remote add origin "$U"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd ..
+          start=$(date +%s); n=0
+          while [ $(( $(date +%s) - start )) -lt 20400 ]; do
+            hm=$(TZ=Asia/Tokyo date +%H%M)
+            [ "$hm" -ge 1650 ] && { echo "今日の発売が終わったので終了"; break; }
+            t0=$(date +%s)
+            # 公開中のページを取り直す(前回からの差分だけ落ちてくるので速い)
+            ( cd pg && git fetch -q --depth=1 origin +gh-pages:refs/remotes/origin/gh-pages && git checkout -q -f --detach origin/gh-pages && git clean -qfdx ) || { sleep 10; continue; }
+            base=$(git -C pg rev-parse HEAD)
+            # 発走前のレースのオッズだけ取る
+            set +e
+            python src/update_odds.py pg/predictions.csv --only-upcoming; code=$?
+            set -e
+            if [ "$code" = "2" ]; then echo "今日の予想がまだない"; sleep 60; continue; fi
+            [ "$code" = "0" ] || { echo "オッズ取得に失敗($code)"; sleep 20; continue; }
+            python src/odds_snapshot.py pg/predictions.csv pg || true
+            # 結果は2回に1回
+            [ $((n % 2)) = 0 ] && { python src/live_results.py pg/history pg/predictions.csv || true; }
+            python src/generate_html.py pg/predictions.csv pg/index.html || true
+            python src/aite.py pg/predictions.csv pg || true
+            python src/drops_page.py pg/predictions.csv pg || true
+            # 印刷用PDFは20分おき
+            if ! python -c "import sys,json,time; d=json.load(open('pg/pdf/index.json')); sys.exit(0 if time.time()-d.get('ts',0)<1200 else 1)" 2>/dev/null; then
+              timeout 240 python src/print_pdf.py pg/print.html pg/pdf || true
+            fi
+            # 香港AIの最新予想を取り込む
+            if git -C pg fetch -q --depth=1 origin hkout 2>/dev/null; then rm -rf hkx && mkdir hkx && git -C pg --work-tree=../hkx checkout FETCH_HEAD -- . && mkdir -p pg/hk && cp -r hkx/hk/. pg/hk/; fi
+            # 公開(手元にある公開中ページとの差分だけ送る)。取り直した後に他の更新が入っていたら、上書きせずにやり直す
+            ( cd pg && git checkout -q --orphan pub && git add -A && git commit -q -m "オッズ更新 $(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')" \
+              && git push -q --force-with-lease=gh-pages:$base origin pub:gh-pages && echo "$(TZ=Asia/Tokyo date +%H:%M:%S) 公開 ($(( $(date +%s) - t0 ))秒)" ) \
+              || echo "他の更新とぶつかったのでやり直し"
+            git -C pg checkout -q --detach 2>/dev/null; git -C pg branch -q -D pub 2>/dev/null || true
+            n=$((n + 1))
+            sleep 5
+          done
