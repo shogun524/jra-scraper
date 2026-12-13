@@ -412,6 +412,20 @@ function t3Box(R){ var E = (R.ent || []).filter(function(e){ return e.t3 != null
     h += '<tr>' + wk(R, e.c) + '<td class="rc"><b>' + nameOf(R, e.c) + '</b></td><td><b style="font-size:1.05rem;color:' + g[1] + '">' + pct(e.t3, 0) + '</b></td><td style="' + (ev == null ? '' : ev < 0.8 ? 'color:#1a7f37;font-weight:700' : ev >= 1.2 ? 'color:#888' : '') + '">' + (ev == null ? '-' : ev.toFixed(2)) + '</td><td style="color:' + g[1] + ';font-weight:800">' + g[0] + '</td></tr>'; });
   return h + '</tbody></table><p class="note" style="padding:4px 0 0">馬券内率は「オッズから見た3着内率」「AIの3着内率」「期待値(AI1着率×単勝)」を合わせたもの。2024〜25年の南関東で決めて、2026年で確かめると予想どおり(80〜90%と出た馬は実際83%、90%以上は92%)。'
     + '<b>期待値が低い(緑・0.8未満)=オッズがAI以上に売れている馬ほど来やすく、期待値が高い(灰・1.2以上)=AIだけが推す馬は来にくい</b>。本命◎は80%以上、軸候補は60%以上。</p></div>'; }
+// 12/13: 3連単用の着順別確率(南関東。e.ps=[1着,2着,3着], e.pf=オッズだけの計算からの補正倍率)
+function posBox(R){ var E = (R.ent || []).filter(function(e){ return e.ps; }); if (!E.length) return '';
+  E = E.slice().sort(function(a, b){ return a.c - b.c; });
+  var mx = [0, 1, 2].map(function(k){ var v = E.map(function(e){ return e.ps[k]; }).sort(function(a, b){ return b - a; }); return [v[0], v[1], v[2]]; });
+  var cell = function(e, k){ var v = e.ps[k], f = e.pf[k], top = v >= mx[k][0] ? 'background:#C9362F;color:#fff' : v >= mx[k][2] ? 'background:#F4B6B1' : '';
+    var ar = f >= 1.05 ? '<small style="color:' + (top ? '#fff' : '#C9362F') + '"> ↑</small>' : f <= 0.92 ? '<small style="color:' + (top ? '#fff' : '#1E5BC6') + '"> ↓</small>' : '';
+    return '<td style="' + top + '"><b>' + pct(v, 0) + '</b>' + ar + '</td>'; };
+  var h = '<div class="box" style="margin-top:12px"><b>3連単用 着順別の確率</b><table class="t" style="margin:6px 0 0"><colgroup><col style="width:38px"><col><col style="width:58px"><col style="width:58px"><col style="width:58px"></colgroup><thead><tr><th>馬番</th><th>馬名</th><th>1着</th><th>2着</th><th>3着</th></tr></thead><tbody>';
+  E.forEach(function(e){ h += '<tr>' + wk(R, e.c) + '<td class="rc"><b>' + nameOf(R, e.c) + '</b></td>' + cell(e, 0) + cell(e, 1) + cell(e, 2) + '</tr>'; });
+  return h + '</tbody></table><p class="note" style="padding:4px 0 0">各列で一番高い馬が赤、3番目までがうすい赤。'
+    + '<b>↑</b>はオッズから計算した値より実際に来やすい、<b>↓</b>は来にくい(南関東2022〜25年の約1.2万レースで人気ごとのズレを出し、2026年で確かめた)。'
+    + '<br><b>使い方</b>: 1番人気は「勝つか、飛ぶか」で、2着は計算の0.89倍、3着は0.85倍しか来ない。4〜7番人気は2・3着に計算より1〜15%多く来る。'
+    + '実際の3連単の回収(2022〜25年／2026年): 1番人気を1着に置く目 72%／71%、2着に置く目 69%／65%、<b>3着に置く目 64%／61%</b>。'
+    + '1番人気→4〜7番人気→2,3番人気 74%／80%、1番人気→2,3番人気→4〜7番人気 71%／78%。<b>1番人気を3着付けにする目は削り、2・3着には↑の中穴を置く</b>のが向いています。</p></div>'; }
 function pAI(R){
   var N = nums(R), ord = N.slice().sort(function(a,b){ return (R._p1[b]||0)-(R._p1[a]||0); }), MK = ['◎','○','▲','△','×'], mk = {}; ord.forEach(function(n, i){ mk[n] = MK[i] || ''; });
   // 12/13: 競馬は期待値(1着率×単勝オッズ、3着内率×複勝オッズの真ん中)。1.00を超えればプラスの見込み
@@ -424,7 +438,7 @@ function pAI(R){
     h += '<tr>' + wk(R, n) + '<td style="font-weight:800">' + mk[n] + '</td><td class="rc"><b>' + nameOf(R, n) + '</b> ' + kesi(R, n) + udan(R, n) + '</td><td class="pc"><b>' + pct(w) + '</b><div class="bar"><i style="width:' + Math.round(w*100) + '%"></i></div></td><td><b>' + pct(Math.max(0, t3 - w), 0) + '</b></td><td>' + pct(t3, 0) + '</td>' + (EVH ? (function(){ var e = EN[n] || {}, pl = e.pl || [], pm = pl[0] > 0 && pl[1] > 0 ? (pl[0] + pl[1]) / 2 : null; return evc(e.od > 0 ? w * e.od : null) + evc(pm ? t3 * pm : null); })() : '') + '</tr>'; });
   var MR2 = manV(R);
   if (MR2 != null) h += '<div class="box"><div style="display:flex;justify-content:space-between;align-items:baseline"><span>' + (CFG.unit == '馬' ? '万馬券率(3連複が1万円以上)' : '万車率(3連単1万円以上)') + '</span><b style="font-size:1.3rem;' + (MR2 >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(MR2, 0) + '</b></div><a class="old" style="margin:6px 0 0;text-align:left" data-gotool="man">' + (CFG.unit == '馬' ? '万馬券' : '万車') + '狙いの買い目を見る ›</a></div>';
-  return h + '</tbody></table>' + (UM ? '</div>' : '') + payBox(R) + anaBox(R) + '<p class="note">1着率はAIの予想(' + (R.mode == 'odds' ? 'オッズとAIの合成' : R.mode == 'yoso' ? '発売前なので、netkeibaの予想オッズとAIの合成。発売が始まると本物のオッズに切り替わります' : 'オッズが出る前なのでAIだけ') + ')。2-3着は2着か3着に来る確率、3着内は3着以内に来る確率。' + (CFG.unit == '馬' ? '<br><b>期待値</b>: 単勝は 1着率×単勝オッズ、複勝は 3着内率×複勝オッズ(下限と上限の真ん中)。1.00以上(赤)ならプラスの見込み、0.90以上はうすい赤。オッズは更新のたびに変わります。' : '') + (CFG.unit == '車' ? '<br><b>消し</b>: 3着内率10%未満(過去約5万レースで実際の3着内は5%前後、1着は0.5%)。<b>1着なし</b>: 1着率2%未満(実際の1着は1%未満。2・3着はある)。' : '') + '</p>' + leadTbl(R) + exTbl(R); }
+  return h + '</tbody></table>' + (UM ? '</div>' : '') + posBox(R) + payBox(R) + anaBox(R) + '<p class="note">1着率はAIの予想(' + (R.mode == 'odds' ? 'オッズとAIの合成' : R.mode == 'yoso' ? '発売前なので、netkeibaの予想オッズとAIの合成。発売が始まると本物のオッズに切り替わります' : 'オッズが出る前なのでAIだけ') + ')。2-3着は2着か3着に来る確率、3着内は3着以内に来る確率。' + (CFG.unit == '馬' ? '<br><b>期待値</b>: 単勝は 1着率×単勝オッズ、複勝は 3着内率×複勝オッズ(下限と上限の真ん中)。1.00以上(赤)ならプラスの見込み、0.90以上はうすい赤。オッズは更新のたびに変わります。' : '') + (CFG.unit == '車' ? '<br><b>消し</b>: 3着内率10%未満(過去約5万レースで実際の3着内は5%前後、1着は0.5%)。<b>1着なし</b>: 1着率2%未満(実際の1着は1%未満。2・3着はある)。' : '') + '</p>' + leadTbl(R) + exTbl(R); }
 // 先頭車別(12/7): 1着の車を選ぶと、そのとき他の車が2着・3着に来る率(AIの3連単確率から)。列ごとに1位=赤・2位=うすい赤
 // 12/10: EXデータ(WINTICKETのEXデータを、自前の過去データ 2025/1〜2026/11中旬 で作り直したもの。tools/k_ex.py)
 var EXC = [['pos','位置別',['先頭','番手','3番手以降','単騎']], ['rt','レース種別',['予選','準決勝','決勝','シード戦','敗者戦']], ['bank','周長別',['333','400','500']],
