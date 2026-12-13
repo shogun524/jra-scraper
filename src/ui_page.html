@@ -444,9 +444,30 @@ function posBox(R){ var E = (R.ent || []).filter(function(e){ return e.ps; }); i
     + '<div class="note" style="padding:2px 0 0">2列目は2着率、3列目は3着率の高い順に、合計70%に届くまで。2着率2%未満・3着率3%未満は入れない(実際に来たのは0.9%・1.4%)。'
     + 'この組み方の過去の成績(2022〜25年／2026年): 頭2頭の合計60%以上のレースで 平均26点・的中39%／42%・回収75%／71%。全レースだと平均30点・的中32%／35%・回収72%／70%。'
     + '点数を減らすなら合計60%まで(平均15点・的中30%／32%)。</div></div>';
-  var h = '<div class="box" style="margin-top:12px"><b>3連単用 着順別の確率</b>' + hd + '<table class="t" style="margin:0"><colgroup><col style="width:38px"><col><col style="width:58px"><col style="width:58px"><col style="width:58px"></colgroup><thead><tr><th>馬番</th><th>馬名</th><th>1着</th><th>2着</th><th>3着</th></tr></thead><tbody>';
-  E.forEach(function(e){ h += '<tr>' + wk(R, e.c) + '<td class="rc"><b>' + nameOf(R, e.c) + '</b></td>' + cell(e, 0) + cell(e, 1) + cell(e, 2) + '</tr>'; });
-  return h + '</tbody></table><p class="note" style="padding:4px 0 0">1着は上の表の1着率と同じ(オッズとAIの合成)。2着・3着はそこから出して、人気ごとのズレで直したもの。各列で一番高い馬が赤、3番目までがうすい赤。'
+  // 12/14: 第2版AI(南関東)の 波乱度・人気馬の信頼度・展開・当日の馬場の偏り。数字はどれも2026年(学習に使っていない)の実際
+  var K = R.nk2, ex = '';
+  if (K) {
+    var bx = function(t, b){ return '<div style="margin:0 0 8px;padding:8px 10px;border-radius:8px;background:#F6F7F9"><div><b>' + t + '</b></div><div class="note" style="padding:2px 0 0">' + b + '</div></div>'; };
+    if (K.ha) { var hc = ['', '#1E5BC6', '#1E5BC6', '#555', '#E06A2C', '#C9362F'][K.ha[0]];
+      ex += bx('波乱度 <span style="color:' + hc + ';font-size:1.1rem">' + '★★★★★'.slice(0, K.ha[0]) + '<span style="color:#ddd">' + '★★★★★'.slice(K.ha[0]) + '</span> ' + K.ha[1] + '</span>',
+        '1番人気の3着内率(第2版) ' + pct(K.ha[4], 0) + '。この段のレースは2026年、1番人気が3着に入らなかった ' + K.ha[2] + '%、6番人気以下が3着内に来た ' + K.ha[3] + '%。'); }
+    var dg = E.filter(function(e){ return e.dg; }).sort(function(a, b){ return a.dg[0] - b.dg[0]; });
+    if (dg.length) { var REF = {1: ['42', '66', '81', '64', '71', '77'], 2: ['43', '49', '65', '53', '56', '54'], 3: ['30', '42', '51', '42', '45', '41']};
+      ex += bx('人気馬の信頼度', dg.map(function(e){ var r = e.dg[1], n = e.dg[0], f = REF[n];
+        var lab = r < 0.85 ? ['危険', '#C9362F', f[0], f[3]] : r < 0.95 ? ['やや危険', '#E06A2C', f[1], f[4]] : r > 1.05 ? ['信頼できる', '#1a7f37', f[2], f[5]] : ['普通', '#555', '', ''];
+        return '<div>' + n + '番人気 ' + e.c + '番 ' + nameOf(R, e.c) + ' → <b style="color:' + lab[1] + '">' + lab[0] + '</b> <small>(3着内 第2版' + pct(e.t3, 0) + ' ／ オッズから' + pct(e.t3m, 0) + (lab[2] ? '。この形は2026年 実際' + lab[2] + '%・オッズから' + lab[3] + '%' : '') + ')</small></div>'; }).join('')); }
+    var ng = (K.nige || []).map(function(c){ return c + '番'; }).join('・');
+    ex += bx('展開', (ng ? '逃げ候補: <b>' + ng + '</b>(過去5走で半分近く以上ハナ近くにいた馬)。' : '逃げ候補なし(はっきりした逃げ馬がいない)。') + (K.nf >= 3 ? '逃げ候補が多く、先行争いが激しくなりやすい。' : K.nf <= 1 ? '先行争いは少なそう。' : '')
+      + ' <small>過去の確かめでは、逃げ候補の数で先行馬の3着内はあまり変わらない(0頭41%→3頭以上37%)ので参考程度。</small>');
+    if (K.bn >= 3) { var bf = K.bf, bi = K.bi;
+      var t1 = bf == null ? '' : bf <= -0.28 ? '<b style="color:#C9362F">前有利(強)</b>' : bf >= -0.15 ? '<b style="color:#1E5BC6">差しも届く</b>' : '前後の偏りは普通';
+      var t2 = bi == null ? '' : bi <= -0.1 ? '<b style="color:#C9362F">内枠有利</b>(この形は2026年、内枠の3着内 実際32%・オッズから28%)' : bi >= 0.1 ? '<b style="color:#C9362F">外枠有利</b>(2026年、外枠の3着内 実際32%・オッズから29%)' : '内外の偏りは普通';
+      ex += bx('今日の馬場の偏り(この場の前の' + K.bn + 'レース)', t1 + '。' + t2 + '。 <small>前後の偏りは次のレースまで続く力が弱かった(2026年でほぼ差なし)。内外の偏りは少し続く。</small>');
+    } else ex += bx('今日の馬場の偏り', 'この場の前のレースがまだ3つ未満なので出していません。');
+  }
+  var h = '<div class="box" style="margin-top:12px"><b>3連単用 着順別の確率</b>' + ex + hd + '<table class="t" style="margin:0"><colgroup><col style="width:38px"><col><col style="width:58px"><col style="width:58px"><col style="width:58px"></colgroup><thead><tr><th>馬番</th><th>馬名</th><th>1着</th><th>2着</th><th>3着</th></tr></thead><tbody>';
+  E.forEach(function(e){ h += '<tr>' + wk(R, e.c) + '<td class="rc"><b>' + nameOf(R, e.c) + '</b>' + (e.st ? ' <small style="color:#555;border:1px solid #bbb;border-radius:4px;padding:0 3px">' + e.st + '</small>' : '') + (e.nb && e.nb.length ? '<div style="font-size:.72rem;line-height:1.3;color:#7a5c00">' + e.nb.join(' ・ ') + '</div>' : '') + '</td>' + cell(e, 0) + cell(e, 1) + cell(e, 2) + '</tr>'; });
+  return h + '</tbody></table><p class="note" style="padding:4px 0 0">' + (R.nk2 ? '1着は上の表の1着率と同じ(オッズとAIの合成)。<b>2着・3着は第2版AI</b>(オッズ・AIに、乗り替わり・休み明け・叩き2戦目・距離変更・転入・脚質・好走時の馬体重・当日の馬場の偏りを足したもの。2024〜25年で学習し、2026年で オッズだけ・オッズ+AI より当たることを確かめた)。<b>↑↓は普通の計算との差</b>。馬名の横の 逃・先・中・差 は過去5走の脚質。各列で一番高い馬が赤、3番目までがうすい赤。' : '1着は上の表の1着率と同じ(オッズとAIの合成)。2着・3着はそこから出して、人気ごとのズレで直したもの。各列で一番高い馬が赤、3番目までがうすい赤。')
     + '<b>↑</b>は普通の計算より実際に来やすい、<b>↓</b>は来にくい(南関東2022〜25年の約1.2万レースで人気ごとのズレを出し、2026年で確かめた)。'
     + '<br><b>使い方</b>: 1番人気は「勝つか、飛ぶか」で、2着は計算の0.89倍、3着は0.85倍しか来ない。4〜7番人気は2・3着に計算より1〜15%多く来る。'
     + '実際の3連単の回収(2022〜25年／2026年): 1番人気を1着に置く目 72%／71%、2着に置く目 69%／65%、<b>3着に置く目 64%／61%</b>。'
