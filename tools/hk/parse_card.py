@@ -12,11 +12,30 @@ KEYS = {"Horse No.": "no", "Last 6 Runs": "last6", "Horse": "horse", "Brand No."
 def parse_card(html, rno):
     soup = BeautifulSoup(html, "html.parser")
     txt = soup.get_text(" ", strip=True)
-    m = re.search(rf"Race {rno} - (.+?) (\w+day), (\w+ \d+, \d{{4}}), (Sha Tin|Happy Valley), (\d\d:\d\d) (Turf|All Weather Track)[^,]*, (\"[^\"]+\" Course, )?(\d+)M, (\w+(?: \w+)?) Prize Money: \$([\d,]+), (?:Rating: (\d+)-(\d+), )?(?:-, )?(Class \d|Group \w+|[\w ]+?) SETUP", txt)
+    # 12/13: 馬場が「Good To Firm」(3語)になると1本の正規表現が丸ごと外れ、レース名・発走時刻・距離が空になった。
+    # 項目ごとに別々に拾う
     info = {}
+    m = re.search(rf"Race {rno} - (.+?) \w+day, \w+ \d+, \d{{4}}, (Sha Tin|Happy Valley), (\d\d:\d\d)", txt)
     if m:
-        info = {"name": m.group(1), "time": m.group(5), "surface": m.group(6), "course": (m.group(7) or "").strip(", "), "dist": int(m.group(8)), "going": m.group(9),
-                "prize": int(m.group(10).replace(",", "")), "rt_hi": m.group(11), "rt_lo": m.group(12), "cls": m.group(13)}
+        info.update(name=m.group(1), time=m.group(3))
+        rest = txt[m.end():m.end() + 400]
+        for k, pat in [("surface", r"(Turf|All Weather Track)"), ("course", r'"([^"]+)" Course'), ("dist", r"(\d{3,4})M\b"),
+                       ("going", r"\d{3,4}M, ([A-Za-z][A-Za-z ]*?) Prize Money"), ("prize", r"Prize Money: \$([\d,]+)"),
+                       ("rt", r"Rating: (\d+)-(\d+)"), ("cls", r"(Class \d|Group \w+|Griffin|Restricted)[^,]*? SETUP|(Class \d|Group \w+)")]:
+            q = re.search(pat, rest)
+            if not q:
+                continue
+            if k == "dist":
+                info[k] = int(q.group(1))
+            elif k == "prize":
+                info[k] = int(q.group(1).replace(",", ""))
+            elif k == "rt":
+                info["rt_hi"], info["rt_lo"] = q.group(1), q.group(2)
+            elif k == "cls":
+                info[k] = q.group(1) or q.group(2)
+            else:
+                info[k] = q.group(1)
+        info.setdefault("rt_hi", None); info.setdefault("rt_lo", None); info.setdefault("course", "")
     tab = next((t for t in soup.find_all("table") if "starter" in (t.get("class") or [])), None)
     runs = []
     if tab is None:

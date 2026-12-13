@@ -133,6 +133,9 @@ def main():
         if not h:
             continue
         info, rs = parse_card(h, n)
+        print(n, info.get("name"), info.get("time"), info.get("dist"), info.get("going"), len(rs), flush=True)
+        if not info.get("name"):
+            open(os.path.join(out, f"card_{n}.html"), "w", encoding="utf-8").write(h)   # 読めなかった出走表を確認用に残す
         if not rs:
             continue
         infos[n] = info
@@ -155,7 +158,7 @@ def main():
         info = infos[n]; g = g.sort_values("no")
         od, url = jra_odds(day, info.get("name", ""))
         src = "JRA"
-        if not od and any(k in info.get("name", "").upper() for k in JRA_PAGES):
+        if not od and (not info.get("name") or any(k in info.get("name", "").upper() for k in JRA_PAGES)):   # レース名が読めなかったときも試す
             od, st = nk_odds(day, n)   # JRAのページがまだなら netkeiba(発売前は予想オッズ)
             src = "予想オッズ" if st == "yoso" else "netkeiba"
         nums = [int(x) for x in g["no"]]
@@ -170,6 +173,7 @@ def main():
             mode = "yoso" if src == "予想オッズ" else "odds"
         else:
             p = ai
+        print(n, "オッズ", src if od else "なし", len(od or {}), mode, flush=True)
         J = joint(p)
         hm = info.get("time", "00:00"); hh_, mm_ = map(int, hm.split(":")); jst = f"{(hh_ + 1) % 24:02d}:{mm_:02d}"
         crd = card[card["rno"] == n].set_index(card[card["rno"] == n]["no"].astype(int))

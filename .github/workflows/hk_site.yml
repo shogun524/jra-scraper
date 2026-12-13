@@ -58,7 +58,7 @@ jobs:
           cfg = dict(name="香港AI", unit="馬", old="../index.html", rate={"3t": 0.75, "3f": 0.75, "2f": 0.825, "wide": 0.825}, bts=["3t", "3f", "2f", "wide"], colors={})
           open("hkpage/hk/index.html", "w", encoding="utf-8").write(tpl.replace("/*CFG*/null", json.dumps(cfg, ensure_ascii=False)))
           PY
-          [ -d out/pdf ] && cp -r out/pdf hkpage/hk/ || true
+          mkdir -p hkpage/dbg && cp out/card_*.html hkpage/dbg/ 2>/dev/null || true
           cd hkpage && git init -q && git checkout -q -b hkout
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -q -m "香港AI $(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')"
