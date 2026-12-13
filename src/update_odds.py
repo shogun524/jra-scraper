@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(__file__))
-from fetch_odds import LAST_STATUS, fetch_odds_http, fetch_win_place_http  # noqa: F401
+from fetch_odds import LAST_STATUS, fetch_odds_http, fetch_win_place_http, fetch_win_place_yahoo  # noqa: F401
 import market_model  # noqa: E402
 
 JST = timezone(timedelta(hours=9))
@@ -117,8 +117,13 @@ def main():
     updated_races = 0
     yoso = {}
     for rid in race_ids:
-        odds, place = fetch_win_place_http(rid)
-        st = LAST_STATUS.get(rid, "")
+        # 12/13: Yahoo(スポナビ)を先に使う。netkeiba は発表より遅れてズレることがある。Yahooで取れなければ netkeiba
+        odds, place, yst = fetch_win_place_yahoo(rid)
+        if odds and len(odds) >= 2:
+            st = "real"
+        else:
+            odds, place = fetch_win_place_http(rid)
+            st = LAST_STATUS.get(rid, "")
         if odds:
             mask = df["race_id"].astype(str) == rid
             # 12/12: 発売前は netkeiba の予想オッズ(status=yoso)が返る。どちらかを覚えておく(ページに「予想オッズ」と出す・あとで当たり具合を確かめる)

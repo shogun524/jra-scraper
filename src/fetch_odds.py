@@ -226,3 +226,54 @@ def fetch_win_place_http(race_id: str, log=print, timeout: int = 15):
     if not win:
         win = _parse_response(raw, race_id, log)
     return win, place
+
+
+YAHOO_ODDS = "https://sports.yahoo.co.jp/keiba/race/odds/tfw/{rid}"
+
+
+def fetch_win_place_yahoo(race_id: str, log=print, timeout: int = 15):
+    """12/13: netkeiba の単勝オッズは JRA の発表より遅れてズレることがあるため、スポナビ(Yahoo!競馬)の単勝・複勝を先に使う。
+    レースIDは netkeiba の 12桁から先頭の「20」を取った 10桁(例 202606050412 → 2606050412)。
+    戻り値 ({馬番: 単勝}, {馬番: (複勝下限, 複勝上限)}, 状態)。状態は「当日最終オッズ」「確定オッズ」など、取れなければ ''"""
+    import re
+    import urllib.request
+    from bs4 import BeautifulSoup
+    rid = str(race_id)[2:] if len(str(race_id)) == 12 else str(race_id)
+    req = urllib.request.Request(YAHOO_ODDS.format(rid=rid), headers={
+        "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36")})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as res:
+            html = res.read().decode("utf-8", errors="replace")
+    except Exception as e:  # noqa: BLE001
+        log(f"    Yahooオッズ取得失敗 [{race_id}]: {e}")
+        return {}, {}, ""
+    soup = BeautifulSoup(html, "html.parser")
+    st = soup.select_one(".hr-oddsStatus")
+    status = st.get_text(" ", strip=True) if st else ""
+    win, place = {}, {}
+    for tb in soup.find_all("table"):
+        head = tb.get_text(" ", strip=True)[:80]
+        if "単勝" not in head or "複勝" not in head:
+            continue
+        for tr in tb.find_all("tr"):
+            c = [td.get_text(" ", strip=True) for td in tr.find_all("td")]
+            if len(c) < 4:
+                continue
+            # [枠, 馬番, 馬名, 単勝, 複勝] (枠は rowspan で省かれることがある)
+            nums = [i for i, x in enumerate(c[:3]) if re.fullmatch(r"\d{1,2}", x)]
+            if not nums:
+                continue
+            i = nums[-1]
+            try:
+                no = int(c[i]); w = _to_float(c[i + 2])
+            except (ValueError, IndexError):
+                continue
+            if w is None or not 1 <= no <= 18:
+                continue
+            win[no] = w
+            m = re.findall(r"\d+(?:\.\d+)?", c[i + 3] if len(c) > i + 3 else "")
+            if len(m) >= 2:
+                place[no] = (float(m[0]), float(m[1]))
+        if win:
+            break
+    return win, place, status
