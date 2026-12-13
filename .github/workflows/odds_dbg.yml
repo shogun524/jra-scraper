@@ -1,0 +1,21 @@
+name: オッズ取得元の確認(一時)
+on:
+  push:
+    paths: ['.github/workflows/odds_dbg.yml']
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          UA="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+          for u in "https://sports.yahoo.co.jp/keiba/race/odds/tfw/2606050412" "https://sports.yahoo.co.jp/keiba/race/odds/tfw/2606050411"; do
+            echo "== $u"; curl -s -A "$UA" -w "\nHTTP%{http_code}\n" "$u" -o y.html; wc -c y.html
+            python3 - <<'PY'
+          import re
+          t=open("y.html",encoding="utf-8",errors="ignore").read()
+          t2=re.sub(r"<script.*?</script>","",t,flags=re.S)
+          i=t2.find("単勝")
+          print(re.sub(r"\s+"," ",re.sub("<[^>]+>"," | ",t2[i:i+5000]))[:2500])
+          print(re.findall(r'class="[^"]*[Oo]dds[^"]*"',t)[:15])
+          PY
+          done
