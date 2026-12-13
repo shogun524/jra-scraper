@@ -425,6 +425,17 @@ function posBox(R){ var E = (R.ent || []).filter(function(e){ return e.ps; }); i
          : S >= .55 ? ['2頭なら少し弱い', '過去は約58%。3頭(' + (H[2] ? H[2].c : '') + '番まで)なら約74%', '#E06A2C'] : ['2頭では足りない', '過去は2頭だと半分以下(34〜50%)。3頭(' + (H[2] ? H[2].c : '') + '番まで)でも約62%。見送りか、頭を広げる', '#C9362F'];
   var hd = '<div style="margin:6px 0 8px;padding:8px 10px;border-radius:8px;background:#F6F7F9"><div><b>1着(頭)の絞り</b>: ' + H.slice(0, 2).map(function(e){ return e.c + '番'; }).join('・') + ' の合計 <b>' + pct(S, 0) + '</b> → <b style="color:' + jd[2] + '">' + jd[0] + '</b></div><div class="note" style="padding:2px 0 0">' + jd[1]
     + (r23 && r23 < .4 && S >= .55 ? '。3番手(' + H[2].c + '番)は2番手の' + Math.round(r23 * 100) + '%しかなく、2頭に絞りやすい(この形は過去72〜82%)' : '') + '</div></div>';
+  // 12/13: 2列目・3列目は、2着率(3着率)の高い順に、合計が70%に届くまで入れる(頭が当たったとき、2着が入る 約80%、3着が入る 約81%)。
+  //   2着率2%未満・3着率3%未満は切ってよい(実際の2着0.9%、3着1.4%)
+  var col = function(k, th){ var L = E.slice().sort(function(a, b){ return b.ps[k] - a.ps[k]; }), T = 0, out = [];
+    L.forEach(function(e){ if (T < th && e.ps[k] >= (k == 1 ? .02 : .03)) { out.push(e.c); T += e.ps[k]; } }); return out; };
+  var c1 = H.slice(0, 2).map(function(e){ return e.c; }), c2 = col(1, .7), c3 = col(2, .7);
+  var pts = 0; c1.forEach(function(a){ c2.forEach(function(b){ if (b == a) return; c3.forEach(function(c){ if (c != a && c != b) pts++; }); }); });
+  hd += '<div style="margin:0 0 8px;padding:8px 10px;border-radius:8px;background:#F6F7F9"><div><b>2列目・3列目の目安</b></div>'
+    + '<div style="margin-top:4px;font-size:1.02rem"><b>' + c1.join('・') + '</b> → <b>' + c2.join('・') + '</b> → <b>' + c3.join('・') + '</b> <small>(' + pts + '点)</small></div>'
+    + '<div class="note" style="padding:2px 0 0">2列目は2着率、3列目は3着率の高い順に、合計70%に届くまで。2着率2%未満・3着率3%未満は入れない(実際に来たのは0.9%・1.4%)。'
+    + 'この組み方の過去の成績(2022〜25年／2026年): 頭2頭の合計60%以上のレースで 平均26点・的中39%／42%・回収75%／71%。全レースだと平均30点・的中32%／35%・回収72%／70%。'
+    + '点数を減らすなら合計60%まで(平均15点・的中30%／32%)。</div></div>';
   var h = '<div class="box" style="margin-top:12px"><b>3連単用 着順別の確率</b>' + hd + '<table class="t" style="margin:0"><colgroup><col style="width:38px"><col><col style="width:58px"><col style="width:58px"><col style="width:58px"></colgroup><thead><tr><th>馬番</th><th>馬名</th><th>1着</th><th>2着</th><th>3着</th></tr></thead><tbody>';
   E.forEach(function(e){ h += '<tr>' + wk(R, e.c) + '<td class="rc"><b>' + nameOf(R, e.c) + '</b></td>' + cell(e, 0) + cell(e, 1) + cell(e, 2) + '</tr>'; });
   return h + '</tbody></table><p class="note" style="padding:4px 0 0">1着は上の表の1着率と同じ(オッズとAIの合成)。2着・3着はそこから出して、人気ごとのズレで直したもの。各列で一番高い馬が赤、3番目までがうすい赤。'
