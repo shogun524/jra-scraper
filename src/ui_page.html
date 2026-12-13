@@ -419,7 +419,13 @@ function posBox(R){ var E = (R.ent || []).filter(function(e){ return e.ps; }); i
   var cell = function(e, k){ var v = e.ps[k], f = e.pf[k], top = v >= mx[k][0] ? 'background:#C9362F;color:#fff' : v >= mx[k][2] ? 'background:#F4B6B1' : '';
     var ar = f >= 1.05 ? '<small style="color:' + (top ? '#fff' : '#C9362F') + '"> ↑</small>' : f <= 0.92 ? '<small style="color:' + (top ? '#fff' : '#1E5BC6') + '"> ↓</small>' : '';
     return '<td style="' + top + '"><b>' + pct(v, 0) + '</b>' + ar + '</td>'; };
-  var h = '<div class="box" style="margin-top:12px"><b>3連単用 着順別の確率</b><table class="t" style="margin:6px 0 0"><colgroup><col style="width:38px"><col><col style="width:58px"><col style="width:58px"><col style="width:58px"></colgroup><thead><tr><th>馬番</th><th>馬名</th><th>1着</th><th>2着</th><th>3着</th></tr></thead><tbody>';
+  // 12/13: 1着(頭)を2頭に絞れるか。上位2頭の1着率の合計で決める(南関東2022〜25年・2026年で、2頭のどちらかが1着だった割合)
+  var H = E.slice().sort(function(a, b){ return b.ps[0] - a.ps[0]; }), S = H[0].ps[0] + (H[1] ? H[1].ps[0] : 0), r23 = H[2] && H[1] ? H[2].ps[0] / H[1].ps[0] : 0;
+  var jd = S >= .7 ? ['2頭でOK', '過去は2頭のどちらかが1着 約8割(80%／76〜92%)', '#1a7f37'] : S >= .6 ? ['2頭でOK', '過去は約65%(65〜67%／64〜69%)', '#1a7f37']
+         : S >= .55 ? ['2頭なら少し弱い', '過去は約58%。3頭(' + (H[2] ? H[2].c : '') + '番まで)なら約74%', '#E06A2C'] : ['2頭では足りない', '過去は2頭だと半分以下(34〜50%)。3頭(' + (H[2] ? H[2].c : '') + '番まで)でも約62%。見送りか、頭を広げる', '#C9362F'];
+  var hd = '<div style="margin:6px 0 8px;padding:8px 10px;border-radius:8px;background:#F6F7F9"><div><b>1着(頭)の絞り</b>: ' + H.slice(0, 2).map(function(e){ return e.c + '番'; }).join('・') + ' の合計 <b>' + pct(S, 0) + '</b> → <b style="color:' + jd[2] + '">' + jd[0] + '</b></div><div class="note" style="padding:2px 0 0">' + jd[1]
+    + (r23 && r23 < .4 && S >= .55 ? '。3番手(' + H[2].c + '番)は2番手の' + Math.round(r23 * 100) + '%しかなく、2頭に絞りやすい(この形は過去72〜82%)' : '') + '</div></div>';
+  var h = '<div class="box" style="margin-top:12px"><b>3連単用 着順別の確率</b>' + hd + '<table class="t" style="margin:0"><colgroup><col style="width:38px"><col><col style="width:58px"><col style="width:58px"><col style="width:58px"></colgroup><thead><tr><th>馬番</th><th>馬名</th><th>1着</th><th>2着</th><th>3着</th></tr></thead><tbody>';
   E.forEach(function(e){ h += '<tr>' + wk(R, e.c) + '<td class="rc"><b>' + nameOf(R, e.c) + '</b></td>' + cell(e, 0) + cell(e, 1) + cell(e, 2) + '</tr>'; });
   return h + '</tbody></table><p class="note" style="padding:4px 0 0">1着は上の表の1着率と同じ(オッズとAIの合成)。2着・3着はそこから出して、人気ごとのズレで直したもの。各列で一番高い馬が赤、3番目までがうすい赤。'
     + '<b>↑</b>は普通の計算より実際に来やすい、<b>↓</b>は来にくい(南関東2022〜25年の約1.2万レースで人気ごとのズレを出し、2026年で確かめた)。'
