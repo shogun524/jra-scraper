@@ -421,8 +421,8 @@ function posBox(R){ var E = (R.ent || []).filter(function(e){ return e.ps; }); i
     return '<td style="' + top + '"><b>' + pct(v, 0) + '</b>' + ar + '</td>'; };
   var h = '<div class="box" style="margin-top:12px"><b>3連単用 着順別の確率</b><table class="t" style="margin:6px 0 0"><colgroup><col style="width:38px"><col><col style="width:58px"><col style="width:58px"><col style="width:58px"></colgroup><thead><tr><th>馬番</th><th>馬名</th><th>1着</th><th>2着</th><th>3着</th></tr></thead><tbody>';
   E.forEach(function(e){ h += '<tr>' + wk(R, e.c) + '<td class="rc"><b>' + nameOf(R, e.c) + '</b></td>' + cell(e, 0) + cell(e, 1) + cell(e, 2) + '</tr>'; });
-  return h + '</tbody></table><p class="note" style="padding:4px 0 0">各列で一番高い馬が赤、3番目までがうすい赤。'
-    + '<b>↑</b>はオッズから計算した値より実際に来やすい、<b>↓</b>は来にくい(南関東2022〜25年の約1.2万レースで人気ごとのズレを出し、2026年で確かめた)。'
+  return h + '</tbody></table><p class="note" style="padding:4px 0 0">1着は上の表の1着率と同じ(オッズとAIの合成)。2着・3着はそこから出して、人気ごとのズレで直したもの。各列で一番高い馬が赤、3番目までがうすい赤。'
+    + '<b>↑</b>は普通の計算より実際に来やすい、<b>↓</b>は来にくい(南関東2022〜25年の約1.2万レースで人気ごとのズレを出し、2026年で確かめた)。'
     + '<br><b>使い方</b>: 1番人気は「勝つか、飛ぶか」で、2着は計算の0.89倍、3着は0.85倍しか来ない。4〜7番人気は2・3着に計算より1〜15%多く来る。'
     + '実際の3連単の回収(2022〜25年／2026年): 1番人気を1着に置く目 72%／71%、2着に置く目 69%／65%、<b>3着に置く目 64%／61%</b>。'
     + '1番人気→4〜7番人気→2,3番人気 74%／80%、1番人気→2,3番人気→4〜7番人気 71%／78%。<b>1番人気を3着付けにする目は削り、2・3着には↑の中穴を置く</b>のが向いています。</p></div>'; }
