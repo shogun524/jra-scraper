@@ -231,6 +231,28 @@ function topPage(){
     h += '<a class="gc' + (nx ? '' : ' end') + '" href="#k=' + nearest(v) + '"><div class="nm">' + (g[0] ? '<span class="gb ' + g[1] + '" style="font-size:.62rem;padding:3px 4px;margin-right:4px">' + g[0] + '</span>' : '') + v + '</div><div class="d">' + rs.length + 'レース</div><div class="nx">' + (nx ? nx.no + 'R ' + nx.dl : '終了') + '</div></a>'; });
   h += '</div><p class="note">更新 ' + D.updated + '。場を押すと、締切が一番近いレースが開きます。</p>';
   document.getElementById('app').innerHTML = h; }
+// 12/13: 選んだレースだけ、締切10分前にスマホへ通知(ntfy)。ボタンを押すと ntfy に「締切10分前に届く予約」を入れる(サーバー無しで動く)。
+//   もう一度押すと予約を取り消す。トピックは最初は boatai-a81cd01be9(ntfyアプリで購読)。予約したレースはこの端末に覚えておく
+var NTFY_DEF = 'boatai-a81cd01be9';
+function ntTopic(){ try { return localStorage.getItem('ntfy-topic') || NTFY_DEF; } catch(e){ return NTFY_DEF; } }
+function ntGet(){ try { return JSON.parse(localStorage.getItem('ntfy-sel') || '{}'); } catch(e){ return {}; } }
+function ntPut(o){ try { localStorage.setItem('ntfy-sel', JSON.stringify(o)); } catch(e){} }
+function ntSeq(k){ return ('r' + k).replace(/[^A-Za-z0-9_-]/g, '_'); }
+function ntToggle(k, title, msg, click, dlUnix, cb){ var S0 = ntGet(), t = ntTopic(), seq = ntSeq(k);
+  if (S0[k]) { fetch('https://ntfy.sh/' + t + '/' + seq, {method: 'DELETE'}).catch(function(){}).then(function(){ delete S0[k]; ntPut(S0); cb(false, '通知をやめました'); }); return; }
+  var at = dlUnix - 600, now = Date.now() / 1000, later = at - now > 15;
+  if (dlUnix < now) { cb(false, 'このレースはもう締切です'); return; }
+  var q = '?title=' + encodeURIComponent(title) + '&click=' + encodeURIComponent(click) + '&tags=bell' + (later ? '&delay=' + Math.floor(at) : '');
+  var done = function(){ S0[k] = Math.floor(at); ntPut(S0); cb(true, later ? '締切10分前(' + new Date(at * 1000).toLocaleTimeString('ja-JP', {hour: '2-digit', minute: '2-digit'}) + ')に通知します' : 'すぐ通知しました'); };
+  fetch('https://ntfy.sh/' + t + '/' + seq + q, {method: 'POST', body: msg}).then(function(r){ if (!r.ok) throw r.status; done(); })
+    .catch(function(){ fetch('https://ntfy.sh/' + t + q, {method: 'POST', body: msg}).then(function(r){ if (!r.ok) throw r.status; done(); }).catch(function(e){ cb(false, '通知を予約できませんでした(' + e + ')'); }); }); }
+function ntBtn(k){ var on = !!ntGet()[k]; return '<button class="btn' + (on ? '' : ' ghost') + '" id="ntb" style="margin:6px 16px 0;width:auto;padding:8px 14px">' + (on ? '🔔 通知を予約済み(押すと取り消し)' : '🔕 このレースを締切10分前に通知') + '</button><div id="ntm" class="note" style="padding:2px 16px 0"></div>'; }
+function ntMsg(R){ prep(R); var P = probs(R, '3t'), p1 = {}; Object.keys(P).forEach(function(k){ var a = k.split('-')[0]; p1[a] = (p1[a] || 0) + P[k]; });
+  var top = Object.keys(p1).sort(function(a, b){ return p1[b] - p1[a]; }).slice(0, 3), L = [];
+  L.push('AIの1着率: ' + top.map(function(n){ return n + (CFG.unit == '馬' ? '番 ' : '番車 ') + nameOf(R, +n) + ' ' + pct(p1[n], 0); }).join(' / '));
+  try { var MR = manV(R); if (MR != null) L.push(manW() + ' ' + pct(MR, 0)); } catch(e){}
+  try { var A = anaK(R); if (A) L.push('🎯穴党: ' + A.f + '番車 ' + nameOf(R, A.f) + 'を1着から外す 3連単' + A.L.length + '点\n' + A.L.join(' ')); } catch(e){}
+  L.push('(予約したときの数字です。最新はページで)'); return L.join('\n'); }
 function racePage(k){
   var R = race(k); if (!R) { topPage(); return; } prep(R);
   if (S.key != k) { S.key = k; S.f = {1:[],2:[],3:[]}; S.afH = []; S.aru = {}; S.heads = []; S.oddsHead = null; }
@@ -243,10 +265,14 @@ function racePage(k){
   h += favBox(R);
   var T = [['card','出走表'],['ai','AI予想']]; if (R.tk) T.push(['tk','展開']); T.push(['odds','オッズ'],['tool','計算・おすすめ']); if (resOrder(R)) T.push(['res','結果']);
   if (!T.some(function(x){ return x[0] == S.tab; })) S.tab = 'ai';
+  h += ntBtn(D.date + '_' + R.k);
   h += '<div class="tabs">' + T.map(function(x){ return '<a data-tab="' + x[0] + '" class="' + (S.tab == x[0] ? 'on' : '') + '">' + x[1] + '</a>'; }).join('') + '</div><div id="pane">' + pane(R) + '</div>';
   h += '<button class="btn ghost" id="pnow">このレースを印刷</button>';
   document.getElementById('app').innerHTML = h;
   document.querySelectorAll('[data-tab]').forEach(function(a){ a.onclick = function(){ S.tab = a.dataset.tab; racePage(k); }; });
+  var nb = document.getElementById('ntb'); if (nb) nb.onclick = function(){ var kk = D.date + '_' + R.k;
+    ntToggle(kk, R.v + ' ' + R.no + 'R 締切' + R.dl + '(あと10分)', ntMsg(R), location.href.split('#')[0] + '#k=' + R.k + '&t=ai', Date.parse(D.date + 'T' + R.dl + ':00+09:00') / 1000,
+      function(on, m){ nb.className = 'btn' + (on ? '' : ' ghost'); nb.textContent = on ? '🔔 通知を予約済み(押すと取り消し)' : '🔕 このレースを締切10分前に通知'; document.getElementById('ntm').textContent = m; }); };
   document.getElementById('vsel').onchange = function(){ location.hash = 'k=' + nearest(this.value); };
   document.getElementById('pnow').addEventListener('click', function(){ S.tab = 'card'; racePage(k); window.print(); });   // 12/12: iPhoneは押した直後に呼ばないと印刷画面が出ない
   var on = document.querySelector('.rtabs a.on'); if (on) on.scrollIntoView({inline:'center', block:'nearest'});
