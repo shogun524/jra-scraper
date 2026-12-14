@@ -431,8 +431,21 @@ function hitBox(R){ if (!R.nk2 || !R.j || !R.j.length) return '';
   [50, 70, 80].forEach(function(tg){ var P = pick(tg / 100);
     h += '<div style="margin-top:8px"><b>確率の高い組から合計' + tg + '%まで</b> <small>(' + P.length + '点。2026年は平均' + REF[tg][0] + '点で的中' + REF[tg][1] + '%・回収' + REF[tg][2] + '%)</small>'
       + (tg == 50 && P.length > 20 ? '<div style="color:#C9362F;font-size:.82rem">50%でも20点を超える=読みにくいレース。的中重視なら見送りも</div>' : '')
-      + '<div style="font-size:.86rem;line-height:1.6">' + P.map(function(k){ return '<span style="white-space:nowrap;margin-right:8px">' + k + '</span>'; }).join('') + '</div></div>'; });
-  return h + '<div class="note" style="padding:4px 0 0">合計○%まで買うと、だいたい○%当たる(2026年で確かめ済み)。同じ点数なら人気順のフォーメーションより的中・回収とも少し良かった(例: 30点で 人気順73%・回収66〜69% ／ 確率順76%・回収74〜77%)。3連単のマルチは3連複と的中が同じで点数6倍なので、的中重視なら3連複で。</div></div>'; }
+      + '<div style="font-size:.86rem;line-height:1.6">' + P.map(function(k){ return '<span style="white-space:nowrap;margin-right:6px">' + k + '</span>'; }).join(' ') + '</div></div>'; });
+  // 12/14: 3連単。① 着順別の確率で絞るフォーメーション ② 確率の高い組から合計30・40・50%まで
+  h += '<div style="margin-top:12px;padding-top:8px;border-top:1px solid #ddd"><b>的中重視の買い目(3連単)</b></div>';
+  var PS = (R.ent || []).filter(function(e){ return e.ps; });
+  if (PS.length) { var fA = PS.filter(function(e){ return e.ps[0] >= .3; }).map(function(e){ return e.c; }), fB = PS.filter(function(e){ return e.ps[1] >= .12; }).map(function(e){ return e.c; }), fC = PS.filter(function(e){ return e.ps[2] >= .1; }).map(function(e){ return e.c; });
+    var fn = 0; fA.forEach(function(a){ fB.forEach(function(b){ if (b == a) return; fC.forEach(function(c){ if (c != a && c != b) fn++; }); }); });
+    h += fn ? '<div style="margin-top:6px"><span class="tag" style="background:#1a7f37;color:#fff">少ない点数</span> 1着率30%以上 <b>' + fA.join('・') + '</b> → 2着率12%以上 <b>' + fB.join('・') + '</b> → 3着率10%以上 <b>' + fC.join('・') + '</b> <small>' + fn + '点</small></div>'
+      + '<div class="note" style="padding:2px 0 0">2026年: 当てはまったのは3分の2ほどのレースで、平均4点・的中12〜14%・回収81%／90%(1〜6月／7〜12月)。</div>'
+      : '<div style="margin-top:6px"><small>1着率30%以上の馬がいないので、少ない点数の買い方は見送り。</small></div>'; }
+  var T = R.j.map(function(t){ return [t[0] + '-' + t[1] + '-' + t[2], t[3] / 1e5]; }).sort(function(a, b){ return b[1] - a[1]; }), tt = T.reduce(function(a, x){ return a + x[1]; }, 0) || 1;
+  var REF3 = {30: ['19〜20', '27〜28', '67・81'], 40: ['30〜32', '35〜37', '70・77'], 50: ['45〜48', '46〜48', '76・75']};
+  [30, 40, 50].forEach(function(tg){ var c = 0, P = []; for (var i = 0; i < T.length && c < tg / 100; i++) { P.push(T[i][0]); c += T[i][1] / tt; }
+    h += '<div style="margin-top:8px"><b>確率の高い組から合計' + tg + '%まで</b> <small>(' + P.length + '点。2026年は平均' + REF3[tg][0] + '点で的中' + REF3[tg][1] + '%・回収' + REF3[tg][2] + '%)</small>'
+      + '<div style="font-size:.86rem;line-height:1.6">' + P.map(function(k){ return '<span style="white-space:nowrap;margin-right:6px">' + k + '</span>'; }).join(' ') + '</div></div>'; });
+  return h + '<div class="note" style="padding:4px 0 0">合計○%まで買うと、だいたい○%当たる(2026年で確かめ済み)。同じ点数なら人気順のフォーメーションより的中・回収とも少し良かった(例: 30点で 人気順73%・回収66〜69% ／ 確率順76%・回収74〜77%)。3連単は同じ的中率に3連複の約5倍の点数がかかる(的中48%に 3連複10点・3連単48点)。マルチは3連複と的中が同じで点数6倍。</div></div>'; }
 function posBox(R){ var E = (R.ent || []).filter(function(e){ return e.ps; }); if (!E.length) return '';
   E = E.slice().sort(function(a, b){ return a.c - b.c; });
   var mx = [0, 1, 2].map(function(k){ var v = E.map(function(e){ return e.ps[k]; }).sort(function(a, b){ return b - a; }); return [v[0], v[1], v[2]]; });
