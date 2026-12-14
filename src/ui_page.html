@@ -454,7 +454,7 @@ function posBox(R){ var E = (R.ent || []).filter(function(e){ return e.ps; }); i
       ex += bx('波乱度 <span style="color:' + hc + ';font-size:1.1rem">' + '★★★★★'.slice(0, K.ha[0]) + '<span style="color:#ddd">' + '★★★★★'.slice(K.ha[0]) + '</span> ' + K.ha[1] + '</span>',
         '1番人気の3着内率(第2版) ' + pct(K.ha[4], 0) + '。この段のレースは2026年、1番人気が3着に入らなかった ' + K.ha[2] + '%、6番人気以下が3着内に来た ' + K.ha[3] + '%。'); }
     var dg = E.filter(function(e){ return e.dg; }).sort(function(a, b){ return a.dg[0] - b.dg[0]; });
-    if (dg.length) { var REF = {1: ['42', '66', '81', '64', '71', '77'], 2: ['43', '49', '65', '53', '56', '54'], 3: ['30', '42', '51', '42', '45', '41']};
+    if (dg.length) { var REF = {1: ['37', '63', '80', '64', '70', '77'], 2: ['41', '48', '64', '52', '55', '54'], 3: ['29', '40', '53', '43', '44', '40']};   // 12/14 オッズだけのロジスティックと比べ直した2026年の実際
       ex += bx('人気馬の信頼度', dg.map(function(e){ var r = e.dg[1], n = e.dg[0], f = REF[n];
         var lab = r < 0.85 ? ['危険', '#C9362F', f[0], f[3]] : r < 0.95 ? ['やや危険', '#E06A2C', f[1], f[4]] : r > 1.05 ? ['信頼できる', '#1a7f37', f[2], f[5]] : ['普通', '#555', '', ''];
         return '<div>' + n + '番人気 ' + e.c + '番 ' + nameOf(R, e.c) + ' → <b style="color:' + lab[1] + '">' + lab[0] + '</b> <small>(3着内 第2版' + pct(e.t3, 0) + ' ／ オッズから' + pct(e.t3m, 0) + (lab[2] ? '。この形は2026年 実際' + lab[2] + '%・オッズから' + lab[3] + '%' : '') + ')</small></div>'; }).join('')); }
