@@ -448,11 +448,11 @@ function hitBox(R){ if (!R.nk2 || !R.j || !R.j.length) return ''; prep(R);
   else h += '<div style="margin-top:6px"><small>3着内率60%以上の馬がいないので、軸を決める買い方は見送り(下の確率順で)。</small></div>';
   var U = (R.ent || []).map(function(e){ return +e.c; }), FP = {}; Object.keys(F).forEach(function(k){ FP[k] = F[k] / tot; });
   var REF = {50: ['11', '48〜50', '78・76'], 60: ['16〜17', '58', '76・71'], 70: ['24〜25', '68〜69', '74・70'], 80: ['38〜39', '79', '75・69']};
-  [50, 60, 70, 80].forEach(function(tg){ var G = hfGreedy(FP, U, false, tg / 100); if (!G) return;
+  [80].forEach(function(tg){ var G = hfGreedy(FP, U, false, tg / 100); if (!G) return;   // 12/14 80%だけ残す
     h += '<div style="margin-top:8px"><b>合計' + tg + '%のフォーメーション</b> <small>(この組で当たる見込み ' + pct(G.cov, 0) + '。2026年は平均' + REF[tg][0] + '点・的中' + REF[tg][1] + '%・回収' + REF[tg][2] + '%)</small>'
       + '<div style="font-size:1.02rem;margin-top:2px"><b>' + G.col.map(function(c){ return c.slice().sort(function(x, y){ return x - y; }).join('・'); }).join('</b> ― <b>') + '</b></div>'
       + '<div>' + hfSynTxt(hfSyn(G.S, R.o3f || {}, 0), G.S.length) + '</div>'
-      + (tg == 50 && G.S.length > 20 ? '<div style="color:#C9362F;font-size:.82rem">50%でも20点を超える=読みにくいレース。的中重視なら見送りも</div>' : '') + '</div>'; });
+      + (G.S.length > 60 ? '<div style="color:#C9362F;font-size:.82rem">60点を超える=読みにくいレース。的中重視なら見送りも</div>' : '') + '</div>'; });
   // 12/14: 3連単。① 着順別の確率で絞るフォーメーション ② 確率の高い組から合計30・40・50%まで
   h += '<div style="margin-top:12px;padding-top:8px;border-top:1px solid #ddd"><b>的中重視の買い目(3連単)</b></div>';
   var PS = (R.ent || []).filter(function(e){ return e.ps; });
@@ -464,7 +464,7 @@ function hitBox(R){ if (!R.nk2 || !R.j || !R.j.length) return ''; prep(R);
       : '<div style="margin-top:6px"><small>1着率30%以上の馬がいないので、少ない点数の買い方は見送り。</small></div>'; }
   var T = R.j.map(function(t){ return [t[0] + '-' + t[1] + '-' + t[2], t[3] / 1e5]; }).sort(function(a, b){ return b[1] - a[1]; }), tt = T.reduce(function(a, x){ return a + x[1]; }, 0) || 1;
   var REF3 = {30: ['19〜20', '27〜28', '67・81'], 40: ['30〜32', '35〜37', '70・77'], 50: ['45〜48', '46〜48', '76・75']};
-  [30, 40, 50].forEach(function(tg){ var c = 0, P = []; for (var i = 0; i < T.length && c < tg / 100; i++) { P.push(T[i][0]); c += T[i][1] / tt; }
+  [50].forEach(function(tg){ var c = 0, P = [];   // 12/14 50%だけ残す for (var i = 0; i < T.length && c < tg / 100; i++) { P.push(T[i][0]); c += T[i][1] / tt; }
     h += '<div style="margin-top:8px"><b>確率の高い組から合計' + tg + '%まで</b> <small>(' + P.length + '点。2026年は平均' + REF3[tg][0] + '点で的中' + REF3[tg][1] + '%・回収' + REF3[tg][2] + '%)</small>'
       + '<div>' + hfSynTxt(hfSyn(P, R._O || {}, R.tmx || 0), P.length) + '</div>'
       + '<div style="font-size:.9rem;line-height:1.55;margin-top:2px">' + hfTriRows(P) + '</div></div>'; });
