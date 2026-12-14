@@ -454,11 +454,15 @@ function hitBox(R){ if (!R.nk2 || !R.j || !R.j.length) return ''; prep(R);
       + '<div class="note" style="padding:2px 0 0">2026年: 平均10点・的中49%・回収80%／80%(1〜6月／7〜12月)。同じくらいの点数の人気順(1番人気軸・相手2〜6番人気 10点)は的中48%・回収75%。</div>'; }
   else h += '<div style="margin-top:6px"><small>3着内率60%以上の馬がいないので、軸を決める買い方は見送り(下の確率順で)。</small></div>';
   var U = (R.ent || []).map(function(e){ return +e.c; }), FP = {}; Object.keys(F).forEach(function(k){ FP[k] = F[k] / tot; });
-  var REF = {50: ['11', '48〜50', '78・76'], 60: ['16〜17', '58', '76・71'], 70: ['24〜25', '68〜69', '74・70'], 80: ['38〜39', '79', '75・69']};
+  var REF = {80: ['29', '75〜76', '74・74']};   // 12/14 0.5%未満を抜いたあとの2026年(抜く前は 38〜39点・79%・75・69)
   [80].forEach(function(tg){ var G = hfGreedy(FP, U, false, tg / 100); if (!G) return;   // 12/14 80%だけ残す
     h += '<div style="margin-top:8px"><b>合計' + tg + '%のフォーメーション</b> <small>(この組で当たる見込み ' + pct(G.cov, 0) + '。2026年は平均' + REF[tg][0] + '点・的中' + REF[tg][1] + '%・回収' + REF[tg][2] + '%)</small>'
-      + '<div style="font-size:1.02rem;margin-top:2px"><b>' + G.col.map(function(c){ return c.slice().sort(function(x, y){ return x - y; }).join('・'); }).join('</b> ― <b>') + '</b></div>'
-      + '<div>' + hfSynTxt(hfSyn(G.S, R.o3f || {}, 0), G.S.length) + '</div>'
+      + '<div style="font-size:1.02rem;margin-top:2px"><b>' + G.col.map(function(c){ return c.slice().sort(function(x, y){ return x - y; }).join('・'); }).join('</b> ― <b>') + '</b> <small>(' + G.S.length + '点)</small></div>'
+      // 12/14: フォーメーションにすると、形を作るためだけに入る薄い組が平均11点ほど混ざる(2026年: その組は的中5%・回収54〜67%)。確率0.5%未満の組は抜く
+      + (function(){ var cut = G.S.filter(function(k){ return (FP[k] || 0) < 0.005; }), keep = G.S.filter(function(k){ return (FP[k] || 0) >= 0.005; });
+          return (cut.length ? '<div style="margin-top:2px">このうち<b style="color:#C9362F">買わない組 ' + cut.length + '点</b>(当たる確率0.5%未満): <span style="font-size:.86rem">' + cut.map(function(k){ return '<span style="white-space:nowrap">' + k + '</span>'; }).join(' ') + '</span></div>'
+            + '<div>→ 実際に買うのは <b>' + keep.length + '点</b>(当たる見込み ' + pct(keep.reduce(function(a, k){ return a + (FP[k] || 0); }, 0), 0) + ')</div>' : '')
+            + '<div>' + hfSynTxt(hfSyn(keep, R.o3f || {}, 0), keep.length) + '</div>'; })()
       + (G.S.length > 60 ? '<div style="color:#C9362F;font-size:.82rem">60点を超える=読みにくいレース。的中重視なら見送りも</div>' : '') + '</div>'; });
   // 12/14: 3連単。① 着順別の確率で絞るフォーメーション ② 確率の高い組から合計30・40・50%まで
   h += '<div style="margin-top:12px;padding-top:8px;border-top:1px solid #ddd"><b>的中重視の買い目(3連単)</b></div>';
