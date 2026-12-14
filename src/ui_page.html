@@ -413,6 +413,26 @@ function t3Box(R){ var E = (R.ent || []).filter(function(e){ return e.t3 != null
   return h + '</tbody></table><p class="note" style="padding:4px 0 0">馬券内率は「オッズから見た3着内率」「AIの3着内率」「期待値(AI1着率×単勝)」を合わせたもの。2024〜25年の南関東で決めて、2026年で確かめると予想どおり(80〜90%と出た馬は実際83%、90%以上は92%)。'
     + '<b>期待値が低い(緑・0.8未満)=オッズがAI以上に売れている馬ほど来やすく、期待値が高い(灰・1.2以上)=AIだけが推す馬は来にくい</b>。本命◎は80%以上、軸候補は60%以上。</p></div>'; }
 // 12/13: 3連単用の着順別確率(南関東。e.ps=[1着,2着,3着], e.pf=オッズだけの計算からの補正倍率)
+// 12/14: 的中重視の買い目(南関東)。AIの数字(1着率=オッズとAIの合成、3着内率=第2版)から出す。
+//   ① 3連複を「当たる確率の高い組」から順に、合計が目標(50・70・80%)に届くまで買う。2026年で、目標どおりの的中(合計50%→実際46〜47%、70%→65〜66%、80%→76%)
+//   ② 3着内率60%以上を軸(最大2頭)、15%以上を相手にした3連複。2026年 平均10点・的中49%・回収80%(1〜6月)／80%(7〜12月)
+function hitBox(R){ if (!R.nk2 || !R.j || !R.j.length) return '';
+  var F = {}; R.j.forEach(function(t){ var k = [t[0], t[1], t[2]].sort(function(a, b){ return a - b; }).join('-'); F[k] = (F[k] || 0) + t[3] / 1e5; });
+  var L = Object.keys(F).map(function(k){ return [k, F[k]]; }).sort(function(a, b){ return b[1] - a[1]; }), tot = L.reduce(function(a, x){ return a + x[1]; }, 0) || 1;
+  var pick = function(tg){ var c = 0, out = []; for (var i = 0; i < L.length && c < tg; i++) { out.push(L[i][0]); c += L[i][1] / tot; } return out; };
+  var REF = {50: ['9〜10', '46〜47', '77・80'], 70: ['20〜21', '65〜66', '76・76'], 80: ['30〜31', '76', '77・74']};
+  var h = '<div style="margin:0 0 8px;padding:8px 10px;border-radius:8px;background:#F6F7F9"><div><b>的中重視の買い目(3連複)</b></div>';
+  var E = (R.ent || []).filter(function(e){ return e.t3r != null || e.t3 != null; }).map(function(e){ return {c:e.c, t:e.t3r != null ? e.t3r : e.t3}; }).sort(function(a, b){ return b.t - a.t; });
+  var ax = E.filter(function(e){ return e.t >= .6; }).slice(0, 2), op = E.filter(function(e){ return e.t >= .15 && ax.indexOf(e) < 0; });
+  if (ax.length && op.length) { var n = ax.length == 2 ? op.length : op.length * (op.length - 1) / 2;
+    h += '<div style="margin-top:6px"><span class="tag" style="background:#1a7f37;color:#fff">おすすめ</span> <b>軸 ' + ax.map(function(e){ return e.c; }).join('・') + '</b>(3着内率60%以上) ― <b>相手 ' + op.map(function(e){ return e.c; }).join('・') + '</b>(15%以上) <small>' + (ax.length == 2 ? '2頭軸流し' : '1頭軸流し') + ' ' + n + '点</small></div>'
+      + '<div class="note" style="padding:2px 0 0">2026年: 平均10点・的中49%・回収80%／80%(1〜6月／7〜12月)。同じくらいの点数の人気順(1番人気軸・相手2〜6番人気 10点)は的中48%・回収75%。</div>'; }
+  else h += '<div style="margin-top:6px"><small>3着内率60%以上の馬がいないので、軸を決める買い方は見送り(下の確率順で)。</small></div>';
+  [50, 70, 80].forEach(function(tg){ var P = pick(tg / 100);
+    h += '<div style="margin-top:8px"><b>確率の高い組から合計' + tg + '%まで</b> <small>(' + P.length + '点。2026年は平均' + REF[tg][0] + '点で的中' + REF[tg][1] + '%・回収' + REF[tg][2] + '%)</small>'
+      + (tg == 50 && P.length > 20 ? '<div style="color:#C9362F;font-size:.82rem">50%でも20点を超える=読みにくいレース。的中重視なら見送りも</div>' : '')
+      + '<div style="font-size:.86rem;line-height:1.6">' + P.map(function(k){ return '<span style="white-space:nowrap;margin-right:8px">' + k + '</span>'; }).join('') + '</div></div>'; });
+  return h + '<div class="note" style="padding:4px 0 0">合計○%まで買うと、だいたい○%当たる(2026年で確かめ済み)。同じ点数なら人気順のフォーメーションより的中・回収とも少し良かった(例: 30点で 人気順73%・回収66〜69% ／ 確率順76%・回収74〜77%)。3連単のマルチは3連複と的中が同じで点数6倍なので、的中重視なら3連複で。</div></div>'; }
 function posBox(R){ var E = (R.ent || []).filter(function(e){ return e.ps; }); if (!E.length) return '';
   E = E.slice().sort(function(a, b){ return a.c - b.c; });
   var mx = [0, 1, 2].map(function(k){ var v = E.map(function(e){ return e.ps[k]; }).sort(function(a, b){ return b - a; }); return [v[0], v[1], v[2]]; });
@@ -467,7 +487,7 @@ function posBox(R){ var E = (R.ent || []).filter(function(e){ return e.ps; }); i
       ex += bx('今日の馬場の偏り(この場の前の' + K.bn + 'レース)', t1 + '。' + t2 + '。 <small>前後の偏りは次のレースまで続く力が弱かった(2026年でほぼ差なし)。内外の偏りは少し続く。</small>');
     } else ex += bx('今日の馬場の偏り', 'この場の前のレースがまだ3つ未満なので出していません。');
   }
-  var h = '<div class="box" style="margin-top:12px"><b>3連単用 着順別の確率</b>' + ex + hd + '<table class="t" style="margin:0"><colgroup><col style="width:38px"><col><col style="width:58px"><col style="width:58px"><col style="width:58px"></colgroup><thead><tr><th>馬番</th><th>馬名</th><th>1着</th><th>2着</th><th>3着</th></tr></thead><tbody>';
+  var h = '<div class="box" style="margin-top:12px"><b>3連単用 着順別の確率</b>' + ex + hitBox(R) + hd + '<table class="t" style="margin:0"><colgroup><col style="width:38px"><col><col style="width:58px"><col style="width:58px"><col style="width:58px"></colgroup><thead><tr><th>馬番</th><th>馬名</th><th>1着</th><th>2着</th><th>3着</th></tr></thead><tbody>';
   E.forEach(function(e){ h += '<tr>' + wk(R, e.c) + '<td class="rc"><b>' + nameOf(R, e.c) + '</b>' + (e.st ? ' <small style="color:#555;border:1px solid #bbb;border-radius:4px;padding:0 3px">' + e.st + '</small>' : '') + (e.nb && e.nb.length ? '<div style="font-size:.72rem;line-height:1.3;color:#7a5c00">' + e.nb.join(' ・ ') + '</div>' : '') + '</td>' + cell(e, 0) + cell(e, 1) + cell(e, 2) + '</tr>'; });
   return h + '</tbody></table><p class="note" style="padding:4px 0 0">' + (R.nk2 ? '1着は上の表の1着率と同じ(オッズとAIの合成)。<b>2着・3着は第2版AI</b>(オッズ・AIに、乗り替わり・休み明け・叩き2戦目・距離変更・転入・脚質・好走時の馬体重・当日の馬場の偏りを足したもの。2024〜25年で学習し、2026年で オッズだけ・オッズ+AI より当たることを確かめた)。<b>↑↓は普通の計算との差</b>。馬名の横の 逃・先・中・差 は過去5走の脚質。各列で一番高い馬が赤、3番目までがうすい赤。' : '1着は上の表の1着率と同じ(オッズとAIの合成)。2着・3着はそこから出して、人気ごとのズレで直したもの。各列で一番高い馬が赤、3番目までがうすい赤。')
     + '<b>↑</b>は普通の計算より実際に来やすい、<b>↓</b>は来にくい(南関東2022〜25年の約1.2万レースで人気ごとのズレを出し、2026年で確かめた)。'
