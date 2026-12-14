@@ -145,7 +145,44 @@ function resBox(R, bt, tks, nobtn){
     + '<div><small>合成オッズ</small><b class="' + cls + '">' + (s.comp ? s.comp.toFixed(2) + '倍' : (s.no ? 'オッズ待ち' : '-')) + '</b></div>'
     + '<div><small>得になる合成(AI的中率から)</small><b>' + (need ? need.toFixed(2) + '倍' : '-') + '</b></div></div>'
     + '<div class="tks">' + tks.slice().sort(function(a, b){ var x = a.split('-').map(Number), y = b.split('-').map(Number); for (var i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i]||0) != (y[i]||0)) return (x[i]||0) - (y[i]||0); } return 0; }).slice(0, 60).map(function(k){ var o = oddsOf(R, bt, k); return '<span class="tk">' + k + '<small>' + (o ? o + '倍' : '') + '</small></span>'; }).join('') + (tks.length > 60 ? '<span class="tk">…ほか' + (tks.length-60) + '点</span>' : '') + '</div>'
-    + (nobtn ? '' : '<button class="btn ghost" data-addmemo="' + bt + '|' + tks.join(',') + '">買い目メモに入れる</button>'); }
+    + (nobtn ? '' : '<button class="btn ghost" data-addmemo="' + bt + '|' + tks.join(',') + '">買い目メモに入れる</button>') + (nobtn ? '' : allocBox(R, bt, tks)); }
+// 12/15: 資金配分。選んだ買い目に予算を100円単位で配る。A どれが当たっても同じくらい戻る(オッズの逆数に比例) / B AIの見込み重視(AIの確率に比例)。
+//   競馬(地方・南関東以外の2026年 約5,100レース、3連単・予算5,000円)で比べると、AI上位10点で 回収率 A 77%／73%、B 79%／70%(前半／後半)、
+//   本命の頭を外した上位15点で A 72%／75%、B 73%／72%。はっきりした差はなく、Aはトリガミがほぼない(当たりの0〜2%、Bは7〜16%)。
+//   3連単で人気の下のほうのオッズが取れていない目は、取れた一番下のオッズ(R.tmx)で計算し「約」を付ける。
+function allocSplit(w, B){ var t = w.reduce(function(a, c){ return a + c; }, 0), s = w.map(function(x){ return x / t * B; }), r = s.map(function(x){ return Math.max(100, Math.floor(x / 100) * 100); }), sum = function(){ return r.reduce(function(a, c){ return a + c; }, 0); };
+  while (sum() > B) { var i = -1, bi = -1e9; r.forEach(function(x, j){ if (x > 100 && x - s[j] > bi) { bi = x - s[j]; i = j; } }); if (i < 0) break; r[i] -= 100; }
+  while (sum() + 100 <= B) { var k = 0, bk = -1e9; r.forEach(function(x, j){ if (s[j] - x > bk) { bk = s[j] - x; k = j; } }); r[k] += 100; }
+  return r; }
+function allocBox(R, bt, tks){ if (!tks.length) return '';
+  var B = S.budget || 5000, P = probs(R, bt), fb = bt == '3t' && R.tmx > 0 ? R.tmx : 0, miss = 0;
+  var L = tks.map(function(k){ var o = oddsOf(R, bt, k), est = false; if (!(o > 0) && fb) { o = fb; est = true; miss++; } return {k:k, o:o, p:P[k] || 0, est:est}; });
+  var h = '<h2 class="sec">資金配分</h2><div class="sel2" style="padding:0 16px">予算 <input id="budget" type="number" step="100" min="100" value="' + B + '" style="width:96px;font-size:1rem"> 円</div>';
+  if (L.some(function(x){ return !(x.o > 0); })) return h + '<div class="empty">オッズが出ると配分が出ます</div>';
+  if (L.length * 100 > B) return h + '<div class="empty">予算が足りません(' + L.length + '点なので最低 ' + (L.length * 100).toLocaleString() + '円)</div>';
+  L.sort(function(a, b){ return b.p - a.p; });
+  var A = allocSplit(L.map(function(x){ return 1 / x.o; }), B), Bb = allocSplit(L.map(function(x){ return Math.max(x.p, 1e-6); }), B);
+  var sm = function(st){ var tot = st.reduce(function(a, c){ return a + c; }, 0), ret = L.map(function(x, i){ return st[i] * x.o; }), ev = L.reduce(function(a, x, i){ return a + x.p * ret[i]; }, 0);
+    return {tot:tot, ret:ret, ev:ev, tg:ret.filter(function(r){ return r < tot; }).length, mn:Math.min.apply(null, ret), mx:Math.max.apply(null, ret)}; };
+  var a = sm(A), b = sm(Bb), ph = L.reduce(function(s, x){ return s + x.p; }, 0), y = function(v){ return Math.round(v).toLocaleString() + '円'; };
+  var card = function(nm, sub, z, id){ return '<div class="box" style="margin:6px 16px"><b>' + nm + '</b><small style="display:block;color:#666">' + sub + '</small>'
+    + '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #e3e3e3"><span>合計</span><b>' + y(z.tot) + '</b></div><div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #e3e3e3"><span>当たったときの払戻</span><b>' + (miss ? '約' : '') + y(z.mn) + ' 〜 ' + y(z.mx) + '</b></div>'
+    + '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #e3e3e3"><span>トリガミになる目</span><b' + (z.tg ? ' style="color:#C9362F"' : '') + '>' + z.tg + '点</b></div>'
+    + '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #e3e3e3"><span>AIの見込みでの回収率</span><b>' + Math.round(z.ev / z.tot * 100) + '%</b></div>'
+    + '<button class="btn ghost" data-copy="' + id + '">この配分をコピー</button></div>'; };
+  h += '<p class="note" style="padding-top:0">' + L.length + '点 ・ AIの当たる見込み ' + pct(ph, 0) + '。100円単位で予算を使い切るように配ります。' + (miss ? miss + '点はオッズ未取得のため、取れた一番下のオッズ(' + fb + '倍)で計算しています(実際はもっと高い)。' : '') + '</p>';
+  h += card('A どれが当たっても同じくらい戻る', 'オッズの低い目に多く置く。トリガミを防ぎ、払戻のぶれが小さい', a, 'A')
+     + card('B AIの見込み重視', 'AIの確率が高い目に多く置く', b, 'B');
+  h += '<table class="t"><thead><tr><th>買い目</th><th>オッズ</th><th>AI</th><th>A 金額<br><small>払戻</small></th><th>B 金額<br><small>払戻</small></th></tr></thead><tbody>';
+  L.forEach(function(x, i){ var ev = x.p * x.o;
+    h += '<tr><td style="white-space:nowrap"><b>' + x.k + '</b></td><td style="text-align:right">' + (x.est ? '約' : '') + x.o + '</td><td style="text-align:right">' + pct(x.p, 1) + '<small style="display:block;color:' + (ev >= 1 ? '#1F7A3A' : '#999') + '">期待' + ev.toFixed(2) + '</small></td>'
+      + '<td style="text-align:right"><b>' + A[i].toLocaleString() + '</b><small style="display:block' + (a.ret[i] < a.tot ? ';color:#C9362F' : '') + '">' + y(a.ret[i]) + '</small></td>'
+      + '<td style="text-align:right"><b>' + Bb[i].toLocaleString() + '</b><small style="display:block' + (b.ret[i] < b.tot ? ';color:#C9362F' : '') + '">' + y(b.ret[i]) + '</small></td></tr>'; });
+  h += '</tbody></table><p class="note">' + (CFG.unit == '馬'
+      ? '競馬(地方競馬・南関東以外の2026年 約5,100レース、3連単)で比べると、AIの上位10点で回収率 A 77%／73%、B 79%／70%(前半／後半)、本命の頭を外した15点で A 72%／75%、B 73%／72%。はっきりした差はなく、Aはトリガミがほぼありませんでした(Bは当たりの1割前後がトリガミ)。迷ったらA。'
+      : '競輪ではまだ過去のオッズで比べていません。') + '「期待」はAIの確率×オッズ(1を超えると得になる目)。</p>';
+  S._alloc = {bt:bt, L:L, A:A, B:Bb};
+  return h; }
 // ---- 画面
 function route(){ var h = location.hash.slice(1), q = {}; h.split('&').forEach(function(kv){ var a = kv.split('='); if (a[0]) q[a[0]] = decodeURIComponent(a[1]||''); });
   document.getElementById('nTop').className = !h ? 'on' : ''; document.getElementById('nRes').className = h == 'results' ? 'on' : '';
@@ -790,6 +827,11 @@ function bind(R){
   P.querySelectorAll('[data-obt]').forEach(function(a){ a.onclick = function(){ S.oddsBt = a.dataset.obt; re(); }; });
   P.querySelectorAll('[data-ohead]').forEach(function(a){ a.onclick = function(){ S.oddsHead = +a.dataset.ohead; re(); }; });
   P.querySelectorAll('[data-tool]').forEach(function(a){ a.onclick = function(){ S.tool = a.dataset.tool; re(); }; });
+  var bgi = P.querySelector('#budget'); if (bgi) bgi.onchange = function(){ var v = Math.round((+bgi.value || 0) / 100) * 100; S.budget = Math.max(100, v); re(); };
+  P.querySelectorAll('[data-copy]').forEach(function(a){ a.onclick = function(){ var X = S._alloc; if (!X) return; var st = a.dataset.copy == 'A' ? X.A : X.B;
+    var txt = BT[X.bt] + '\n' + X.L.map(function(x, i){ return x.k + ' ' + st[i] + '円'; }).join('\n') + '\n合計 ' + st.reduce(function(s, c){ return s + c; }, 0) + '円';
+    var done = function(){ a.textContent = 'コピーしました'; setTimeout(function(){ a.textContent = 'この配分をコピー'; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, function(){ prompt('コピーしてください', txt); }); else prompt('コピーしてください', txt); }; });
   P.querySelectorAll('[data-btsel]').forEach(function(a){ a.onchange = function(){ S[a.dataset.btsel] = a.value; re(); }; });
   P.querySelectorAll('[data-klead]').forEach(function(a){ a.onchange = function(){ S.klead = +a.dataset.klead; re(); }; });
   P.querySelectorAll('[data-exc]').forEach(function(a){ a.onclick = function(){ S.exc = a.dataset.exc; re(); }; });
