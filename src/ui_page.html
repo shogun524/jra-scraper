@@ -426,6 +426,13 @@ function hfGreedy(P, U, tri, tg){ var best = null; Object.keys(P).forEach(functi
       var S2 = hfComb(c2[0], c2[1], c2[2], tri), d = S2.length - S.length; if (d <= 0) return; var g = (sum(S2) - cov) / d; if (!bg || g > bg[0]) bg = [g, c2, S2]; });
     if (!bg) break; col = bg[1]; S = bg[2]; cov = sum(S); }
   return {col:col, S:S, cov:cov}; }
+function hfBudget(P, U, tri, B){ var best = null; Object.keys(P).forEach(function(k){ if (!best || P[k] > P[best]) best = k; }); if (!best) return null;
+  var p = best.split('-').map(Number), col = [[p[0]], [p[1]], [p[2]]], S = hfComb(col[0], col[1], col[2], tri), sum = function(L){ return L.reduce(function(a, k){ return a + (P[k] || 0); }, 0); }, cov = sum(S);
+  for (var it = 0; it < 40; it++) { var bg = null;
+    for (var ci = 0; ci < 3; ci++) U.forEach(function(h){ if (col[ci].indexOf(h) >= 0) return; var c2 = col.map(function(c){ return c.slice(); }); c2[ci].push(h);
+      var S2 = hfComb(c2[0], c2[1], c2[2], tri), d = S2.length - S.length; if (d <= 0 || S2.length > B) return; var g = (sum(S2) - cov) / d; if (!bg || g > bg[0]) bg = [g, c2, S2]; });
+    if (!bg) break; col = bg[1]; S = bg[2]; cov = sum(S); }
+  return {col:col, S:S, cov:cov}; }
 function hfSyn(keys, odds, fb){ var inv = 0, miss = 0; keys.forEach(function(k){ var o = odds[k]; if (o > 0) inv += 1 / o; else if (fb > 0) { inv += 1 / fb; miss++; } else miss = 1e9; }); return miss >= 1e9 || !inv ? null : {v:1 / inv, miss:miss}; }
 function hfSynTxt(sy, n){ if (!sy) return '<small style="color:#888">合成オッズ: オッズ待ち</small>';
   return '合成オッズ <b style="color:' + (sy.v >= 3 ? '#C9362F' : sy.v >= 2 ? '#E06A2C' : '#1E5BC6') + '">' + (sy.miss ? '約' : '') + sy.v.toFixed(2) + '倍</b> <small>(' + n + '点・' + (n * 100).toLocaleString() + '円' + (sy.miss ? '。' + sy.miss + '点は人気の下のほうでオッズ未取得→取れた一番下のオッズで計算' : '') + ')</small>'; }
@@ -455,19 +462,13 @@ function hitBox(R){ if (!R.nk2 || !R.j || !R.j.length) return ''; prep(R);
       + (G.S.length > 60 ? '<div style="color:#C9362F;font-size:.82rem">60点を超える=読みにくいレース。的中重視なら見送りも</div>' : '') + '</div>'; });
   // 12/14: 3連単。① 着順別の確率で絞るフォーメーション ② 確率の高い組から合計30・40・50%まで
   h += '<div style="margin-top:12px;padding-top:8px;border-top:1px solid #ddd"><b>的中重視の買い目(3連単)</b></div>';
-  var PS = (R.ent || []).filter(function(e){ return e.ps; });
-  if (PS.length) { var fA = PS.filter(function(e){ return e.ps[0] >= .3; }).map(function(e){ return e.c; }), fB = PS.filter(function(e){ return e.ps[1] >= .12; }).map(function(e){ return e.c; }), fC = PS.filter(function(e){ return e.ps[2] >= .1; }).map(function(e){ return e.c; });
-    var fn = 0; fA.forEach(function(a){ fB.forEach(function(b){ if (b == a) return; fC.forEach(function(c){ if (c != a && c != b) fn++; }); }); });
-    h += fn ? '<div style="margin-top:6px"><span class="tag" style="background:#1a7f37;color:#fff">少ない点数</span> 1着率30%以上 <b>' + fA.join('・') + '</b> → 2着率12%以上 <b>' + fB.join('・') + '</b> → 3着率10%以上 <b>' + fC.join('・') + '</b> <small>' + fn + '点</small></div>'
-      + '<div>' + hfSynTxt(hfSyn(hfComb(fA, fB, fC, true), R._O || {}, R.tmx || 0), fn) + '</div>'
-      + '<div class="note" style="padding:2px 0 0">2026年: 当てはまったのは3分の2ほどのレースで、平均4点・的中12〜14%・回収81%／90%(1〜6月／7〜12月)。</div>'
-      : '<div style="margin-top:6px"><small>1着率30%以上の馬がいないので、少ない点数の買い方は見送り。</small></div>'; }
-  var T = R.j.map(function(t){ return [t[0] + '-' + t[1] + '-' + t[2], t[3] / 1e5]; }).sort(function(a, b){ return b[1] - a[1]; }), tt = T.reduce(function(a, x){ return a + x[1]; }, 0) || 1;
-  var REF3 = {30: ['19〜20', '27〜28', '67・81'], 40: ['30〜32', '35〜37', '70・77'], 50: ['45〜48', '46〜48', '76・75']};
-  [50].forEach(function(tg){ var c = 0, P = [];   // 12/14 50%だけ残す for (var i = 0; i < T.length && c < tg / 100; i++) { P.push(T[i][0]); c += T[i][1] / tt; }
-    h += '<div style="margin-top:8px"><b>確率の高い組から合計' + tg + '%まで</b> <small>(' + P.length + '点。2026年は平均' + REF3[tg][0] + '点で的中' + REF3[tg][1] + '%・回収' + REF3[tg][2] + '%)</small>'
-      + '<div>' + hfSynTxt(hfSyn(P, R._O || {}, R.tmx || 0), P.length) + '</div>'
-      + '<div style="font-size:.9rem;line-height:1.55;margin-top:2px">' + hfTriRows(P) + '</div></div>'; });
+  // 12/14: 少ない点数(10点まで)の3連単フォーメーション。1着・2着・3着の列に1頭ずつ、増える点数あたり一番当たる確率が増える馬を足し、10点を超える手前で止める。
+  //   2026年: 平均9.4点・的中20%／19%・回収92%／93%(1〜6月／7〜12月)。前の「1着率30%→2着率12%→3着率10%」(平均4点・的中12〜14%・回収81%／90%)より当たる
+  var TP = {}, ttot = 0; R.j.forEach(function(t){ ttot += t[3]; }); R.j.forEach(function(t){ TP[t[0] + '-' + t[1] + '-' + t[2]] = t[3] / (ttot || 1); });
+  var SB = hfBudget(TP, (R.ent || []).map(function(e){ return +e.c; }), true, 10);
+  if (SB) h += '<div style="margin-top:6px"><span class="tag" style="background:#1a7f37;color:#fff">少ない点数</span> <b>' + SB.col.map(function(c){ return c.slice().sort(function(x, y){ return x - y; }).join('・'); }).join('</b> → <b>') + '</b> <small>' + SB.S.length + '点・当たる見込み ' + pct(SB.cov, 0) + '</small></div>'
+    + '<div>' + hfSynTxt(hfSyn(SB.S, R._O || {}, R.tmx || 0), SB.S.length) + '</div>'
+    + '<div class="note" style="padding:2px 0 0">1着→2着→3着のフォーメーション。列に1頭ずつ「増える点数のわりに当たる確率が一番増える馬」を足して、10点まで。2026年: 平均9.4点・的中20%／19%・回収92%／93%(1〜6月／7〜12月)。</div>';
   return h + '<div class="note" style="padding:4px 0 0">3連複のフォーメーションは、目標の確率に届くまで列に1頭ずつ足して作ったもの(2026年で、目標どおりかやや上の的中)。人気順のフォーメーションより同じ点数で的中・回収とも少し良い(例: 人気順 30点で73%・回収66〜69%)。3連単は同じ的中率に3連複の約5倍の点数がかかる(的中48%に 3連複10点・3連単48点)。マルチは3連複と的中が同じで点数6倍。</div></div>'; }
 function posBox(R){ var E = (R.ent || []).filter(function(e){ return e.ps; }); if (!E.length) return '';
   E = E.slice().sort(function(a, b){ return a.c - b.c; });
