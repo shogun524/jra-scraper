@@ -416,36 +416,59 @@ function t3Box(R){ var E = (R.ent || []).filter(function(e){ return e.t3 != null
 // 12/14: 的中重視の買い目(南関東)。AIの数字(1着率=オッズとAIの合成、3着内率=第2版)から出す。
 //   ① 3連複を「当たる確率の高い組」から順に、合計が目標(50・70・80%)に届くまで買う。2026年で、目標どおりの的中(合計50%→実際46〜47%、70%→65〜66%、80%→76%)
 //   ② 3着内率60%以上を軸(最大2頭)、15%以上を相手にした3連複。2026年 平均10点・的中49%・回収80%(1〜6月)／80%(7〜12月)
-function hitBox(R){ if (!R.nk2 || !R.j || !R.j.length) return '';
+// 12/14: 的中重視の買い目をフォーメーションで出す。3連複は「列に1頭ずつ足すと、増える点数あたり一番当たる確率が増える馬」を足していき、合計が目標に届いたら止める(貪欲法)。
+//   3連単は確率の高い組から合計が目標に届くまで選び、1着→2着ごとにまとめて書く(点数は変えずに、まとめられるところをまとめる)。合成オッズ = 1 ÷ Σ(1/オッズ)
+function hfComb(A, B, C, tri){ var S = {}; A.forEach(function(a){ B.forEach(function(b){ if (b == a) return; C.forEach(function(c){ if (c == a || c == b) return; var k = tri ? [a, b, c] : [a, b, c].sort(function(x, y){ return x - y; }); S[k.join('-')] = 1; }); }); }); return Object.keys(S); }
+function hfGreedy(P, U, tri, tg){ var best = null; Object.keys(P).forEach(function(k){ if (!best || P[k] > P[best]) best = k; }); if (!best) return null;
+  var p = best.split('-').map(Number), col = [[p[0]], [p[1]], [p[2]]], S = hfComb(col[0], col[1], col[2], tri), sum = function(L){ return L.reduce(function(a, k){ return a + (P[k] || 0); }, 0); }, cov = sum(S);
+  for (var it = 0; it < 60 && cov < tg; it++) { var bg = null;
+    for (var ci = 0; ci < 3; ci++) U.forEach(function(h){ if (col[ci].indexOf(h) >= 0) return; var c2 = col.map(function(c){ return c.slice(); }); c2[ci].push(h);
+      var S2 = hfComb(c2[0], c2[1], c2[2], tri), d = S2.length - S.length; if (d <= 0) return; var g = (sum(S2) - cov) / d; if (!bg || g > bg[0]) bg = [g, c2, S2]; });
+    if (!bg) break; col = bg[1]; S = bg[2]; cov = sum(S); }
+  return {col:col, S:S, cov:cov}; }
+function hfSyn(keys, odds, fb){ var inv = 0, miss = 0; keys.forEach(function(k){ var o = odds[k]; if (o > 0) inv += 1 / o; else if (fb > 0) { inv += 1 / fb; miss++; } else miss = 1e9; }); return miss >= 1e9 || !inv ? null : {v:1 / inv, miss:miss}; }
+function hfSynTxt(sy, n){ if (!sy) return '<small style="color:#888">合成オッズ: オッズ待ち</small>';
+  return '合成オッズ <b style="color:' + (sy.v >= 3 ? '#C9362F' : sy.v >= 2 ? '#E06A2C' : '#1E5BC6') + '">' + (sy.miss ? '約' : '') + sy.v.toFixed(2) + '倍</b> <small>(' + n + '点・' + (n * 100).toLocaleString() + '円' + (sy.miss ? '。' + sy.miss + '点は人気の下のほうでオッズ未取得→取れた一番下のオッズで計算' : '') + ')</small>'; }
+function hfTriRows(keys){ var G = {}; keys.forEach(function(k){ var p = k.split('-'); (G[p[0]] = G[p[0]] || {}); (G[p[0]][p[1]] = G[p[0]][p[1]] || []).push(+p[2]); });
+  var rows = []; Object.keys(G).forEach(function(a){ var M = {}; Object.keys(G[a]).forEach(function(b){ var c = G[a][b].sort(function(x, y){ return x - y; }).join('・'); (M[c] = M[c] || []).push(+b); });
+    Object.keys(M).forEach(function(c){ rows.push([+a, M[c].sort(function(x, y){ return x - y; }).join('・'), c, M[c].length * c.split('・').length]); }); });
+  rows.sort(function(x, y){ return y[3] - x[3]; });
+  return rows.map(function(r){ return '<div style="white-space:nowrap"><b>' + r[0] + '</b> → ' + r[1] + ' → ' + r[2] + ' <small>(' + r[3] + '点)</small></div>'; }).join(''); }
+function hitBox(R){ if (!R.nk2 || !R.j || !R.j.length) return ''; prep(R);
   var F = {}; R.j.forEach(function(t){ var k = [t[0], t[1], t[2]].sort(function(a, b){ return a - b; }).join('-'); F[k] = (F[k] || 0) + t[3] / 1e5; });
   var L = Object.keys(F).map(function(k){ return [k, F[k]]; }).sort(function(a, b){ return b[1] - a[1]; }), tot = L.reduce(function(a, x){ return a + x[1]; }, 0) || 1;
   var pick = function(tg){ var c = 0, out = []; for (var i = 0; i < L.length && c < tg; i++) { out.push(L[i][0]); c += L[i][1] / tot; } return out; };
-  var REF = {50: ['9〜10', '46〜47', '77・80'], 70: ['20〜21', '65〜66', '76・76'], 80: ['30〜31', '76', '77・74']};
   var h = '<div style="margin:0 0 8px;padding:8px 10px;border-radius:8px;background:#F6F7F9"><div><b>的中重視の買い目(3連複)</b></div>';
   var E = (R.ent || []).filter(function(e){ return e.t3r != null || e.t3 != null; }).map(function(e){ return {c:e.c, t:e.t3r != null ? e.t3r : e.t3}; }).sort(function(a, b){ return b.t - a.t; });
   var ax = E.filter(function(e){ return e.t >= .6; }).slice(0, 2), op = E.filter(function(e){ return e.t >= .15 && ax.indexOf(e) < 0; });
   if (ax.length && op.length) { var n = ax.length == 2 ? op.length : op.length * (op.length - 1) / 2;
     h += '<div style="margin-top:6px"><span class="tag" style="background:#1a7f37;color:#fff">おすすめ</span> <b>軸 ' + ax.map(function(e){ return e.c; }).join('・') + '</b>(3着内率60%以上) ― <b>相手 ' + op.map(function(e){ return e.c; }).join('・') + '</b>(15%以上) <small>' + (ax.length == 2 ? '2頭軸流し' : '1頭軸流し') + ' ' + n + '点</small></div>'
+      + '<div>' + hfSynTxt(hfSyn(ax.length == 2 ? op.map(function(e){ return [ax[0].c, ax[1].c, e.c].map(Number).sort(function(x, y){ return x - y; }).join('-'); }) : hfComb([+ax[0].c], op.map(function(e){ return +e.c; }), op.map(function(e){ return +e.c; }), false), R.o3f || {}, 0), n) + '</div>'
       + '<div class="note" style="padding:2px 0 0">2026年: 平均10点・的中49%・回収80%／80%(1〜6月／7〜12月)。同じくらいの点数の人気順(1番人気軸・相手2〜6番人気 10点)は的中48%・回収75%。</div>'; }
   else h += '<div style="margin-top:6px"><small>3着内率60%以上の馬がいないので、軸を決める買い方は見送り(下の確率順で)。</small></div>';
-  [50, 70, 80].forEach(function(tg){ var P = pick(tg / 100);
-    h += '<div style="margin-top:8px"><b>確率の高い組から合計' + tg + '%まで</b> <small>(' + P.length + '点。2026年は平均' + REF[tg][0] + '点で的中' + REF[tg][1] + '%・回収' + REF[tg][2] + '%)</small>'
-      + (tg == 50 && P.length > 20 ? '<div style="color:#C9362F;font-size:.82rem">50%でも20点を超える=読みにくいレース。的中重視なら見送りも</div>' : '')
-      + '<div style="font-size:.86rem;line-height:1.6">' + P.map(function(k){ return '<span style="white-space:nowrap;margin-right:6px">' + k + '</span>'; }).join(' ') + '</div></div>'; });
+  var U = (R.ent || []).map(function(e){ return +e.c; }), FP = {}; Object.keys(F).forEach(function(k){ FP[k] = F[k] / tot; });
+  var REF = {50: ['11', '48〜50', '78・76'], 60: ['16〜17', '58', '76・71'], 70: ['24〜25', '68〜69', '74・70'], 80: ['38〜39', '79', '75・69']};
+  [50, 60, 70, 80].forEach(function(tg){ var G = hfGreedy(FP, U, false, tg / 100); if (!G) return;
+    h += '<div style="margin-top:8px"><b>合計' + tg + '%のフォーメーション</b> <small>(この組で当たる見込み ' + pct(G.cov, 0) + '。2026年は平均' + REF[tg][0] + '点・的中' + REF[tg][1] + '%・回収' + REF[tg][2] + '%)</small>'
+      + '<div style="font-size:1.02rem;margin-top:2px"><b>' + G.col.map(function(c){ return c.slice().sort(function(x, y){ return x - y; }).join('・'); }).join('</b> ― <b>') + '</b></div>'
+      + '<div>' + hfSynTxt(hfSyn(G.S, R.o3f || {}, 0), G.S.length) + '</div>'
+      + (tg == 50 && G.S.length > 20 ? '<div style="color:#C9362F;font-size:.82rem">50%でも20点を超える=読みにくいレース。的中重視なら見送りも</div>' : '') + '</div>'; });
   // 12/14: 3連単。① 着順別の確率で絞るフォーメーション ② 確率の高い組から合計30・40・50%まで
   h += '<div style="margin-top:12px;padding-top:8px;border-top:1px solid #ddd"><b>的中重視の買い目(3連単)</b></div>';
   var PS = (R.ent || []).filter(function(e){ return e.ps; });
   if (PS.length) { var fA = PS.filter(function(e){ return e.ps[0] >= .3; }).map(function(e){ return e.c; }), fB = PS.filter(function(e){ return e.ps[1] >= .12; }).map(function(e){ return e.c; }), fC = PS.filter(function(e){ return e.ps[2] >= .1; }).map(function(e){ return e.c; });
     var fn = 0; fA.forEach(function(a){ fB.forEach(function(b){ if (b == a) return; fC.forEach(function(c){ if (c != a && c != b) fn++; }); }); });
     h += fn ? '<div style="margin-top:6px"><span class="tag" style="background:#1a7f37;color:#fff">少ない点数</span> 1着率30%以上 <b>' + fA.join('・') + '</b> → 2着率12%以上 <b>' + fB.join('・') + '</b> → 3着率10%以上 <b>' + fC.join('・') + '</b> <small>' + fn + '点</small></div>'
+      + '<div>' + hfSynTxt(hfSyn(hfComb(fA, fB, fC, true), R._O || {}, R.tmx || 0), fn) + '</div>'
       + '<div class="note" style="padding:2px 0 0">2026年: 当てはまったのは3分の2ほどのレースで、平均4点・的中12〜14%・回収81%／90%(1〜6月／7〜12月)。</div>'
       : '<div style="margin-top:6px"><small>1着率30%以上の馬がいないので、少ない点数の買い方は見送り。</small></div>'; }
   var T = R.j.map(function(t){ return [t[0] + '-' + t[1] + '-' + t[2], t[3] / 1e5]; }).sort(function(a, b){ return b[1] - a[1]; }), tt = T.reduce(function(a, x){ return a + x[1]; }, 0) || 1;
   var REF3 = {30: ['19〜20', '27〜28', '67・81'], 40: ['30〜32', '35〜37', '70・77'], 50: ['45〜48', '46〜48', '76・75']};
   [30, 40, 50].forEach(function(tg){ var c = 0, P = []; for (var i = 0; i < T.length && c < tg / 100; i++) { P.push(T[i][0]); c += T[i][1] / tt; }
     h += '<div style="margin-top:8px"><b>確率の高い組から合計' + tg + '%まで</b> <small>(' + P.length + '点。2026年は平均' + REF3[tg][0] + '点で的中' + REF3[tg][1] + '%・回収' + REF3[tg][2] + '%)</small>'
-      + '<div style="font-size:.86rem;line-height:1.6">' + P.map(function(k){ return '<span style="white-space:nowrap;margin-right:6px">' + k + '</span>'; }).join(' ') + '</div></div>'; });
-  return h + '<div class="note" style="padding:4px 0 0">合計○%まで買うと、だいたい○%当たる(2026年で確かめ済み)。同じ点数なら人気順のフォーメーションより的中・回収とも少し良かった(例: 30点で 人気順73%・回収66〜69% ／ 確率順76%・回収74〜77%)。3連単は同じ的中率に3連複の約5倍の点数がかかる(的中48%に 3連複10点・3連単48点)。マルチは3連複と的中が同じで点数6倍。</div></div>'; }
+      + '<div>' + hfSynTxt(hfSyn(P, R._O || {}, R.tmx || 0), P.length) + '</div>'
+      + '<div style="font-size:.9rem;line-height:1.55;margin-top:2px">' + hfTriRows(P) + '</div></div>'; });
+  return h + '<div class="note" style="padding:4px 0 0">3連複のフォーメーションは、目標の確率に届くまで列に1頭ずつ足して作ったもの(2026年で、目標どおりかやや上の的中)。人気順のフォーメーションより同じ点数で的中・回収とも少し良い(例: 人気順 30点で73%・回収66〜69%)。3連単は同じ的中率に3連複の約5倍の点数がかかる(的中48%に 3連複10点・3連単48点)。マルチは3連複と的中が同じで点数6倍。</div></div>'; }
 function posBox(R){ var E = (R.ent || []).filter(function(e){ return e.ps; }); if (!E.length) return '';
   E = E.slice().sort(function(a, b){ return a.c - b.c; });
   var mx = [0, 1, 2].map(function(k){ var v = E.map(function(e){ return e.ps[k]; }).sort(function(a, b){ return b - a; }); return [v[0], v[1], v[2]]; });
