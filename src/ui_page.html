@@ -580,9 +580,12 @@ function kgenBox(R){ var X = kgenOf(R); if (!X) return '';
     + (X.ok ? '<div class="box" style="border-color:#1F7A3A"><b>✅ 鉄板: ' + X.ok.c + '番 ' + X.ok.nm + '(人気' + pct(X.ok.q, 0) + ')</b><p class="note" style="padding:4px 0 0">人気60%以上の人気1位は、人気以上に1着に来ています(76.7%／76.7%、人気72.6%)。</p></div>' : ''); }
 // 通知用: 1レース分の文(notify_check.py が node で呼ぶ)
 // 通知に送るのは差の大きいもの(s:1)だけ。3着に残りやすい・一般戦の得点1位・25歳以下の人気2位・選抜の逃げはページだけ(多すぎるため)
-function kAlertLines(R){ var L = [], X = kgenOf(R), K = kxOf(R), G = kgAna(R), st = function(A){ return (A || []).filter(function(z){ return z.s; }); };
+// 12/16: ユーザーの希望で、ページに出るものは全部通知に送る(差の大きいもの s:1 だけに絞るのはやめた)
+function kAlertLines(R){ var L = [], X = kgenOf(R), K = kxOf(R), G = kgAna(R), st = function(A){ return A || []; };
   if (X && st(X.W).length) { L.push('⚠人気が怪しい'); st(X.W).forEach(function(z){ L.push(' ' + kgenLine(z)); }); }
   if (X && st(X.H).length) { L.push('🎯1着が来やすい'); st(X.H).forEach(function(z){ L.push(' ' + kgenLine(z)); }); }
+  if (X && st(X.T).length) { L.push('🎯3着に残りやすい'); st(X.T).forEach(function(z){ L.push(' ' + kgenLine(z)); }); }
+  if (X && X.ok) L.push('✅鉄板 ' + X.ok.c + '番 ' + X.ok.nm + ' 人気' + pct(X.ok.q, 0));
   if (K) { L.push('🎯混戦の狙い目(1着人気10%以上が' + K.n10 + '人)'); K.L.forEach(function(z){ L.push(' ' + z.e.c + '番 ' + z.nm + ' 人気' + pct(z.q, 0) + ' 逃げ・ライン先頭(番手' + z.ban + '番) 2車単' + z.t2); }); }
   if (G) { L.push('🎯重賞の穴(強い先行の後ろが3着に残る)'); G.forEach(function(z){ L.push(' ' + z.c + '番 ' + z.nm + ' 人気' + pct(z.q3, 0) + ' ' + z.lead + '番(人気' + pct(z.lq, 0) + ')のライン' + z.pos + '番目'); }); }
   if (kgOf(R)) { var q = kxMkt(R); if (q) { var rk = Object.keys(q).sort(function(a, b){ return q[b] - q[a]; }); if (q[rk[0]] < 0.40 && rk[1]) L.unshift('🎯重賞の1着候補 ' + rk[1] + '番 人気2位' + pct(q[rk[1]], 0) + '(人気1位が' + pct(q[rk[0]], 0) + 'と抜けていない)'); } }
