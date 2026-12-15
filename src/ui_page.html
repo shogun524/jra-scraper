@@ -511,6 +511,30 @@ function hitBox(R){ if (!R.nk2 || !R.j || !R.j.length) return ''; prep(R);
     + '<div>' + hfSynTxt(hfSyn(SB.S, R._O || {}, R.tmx || 0), SB.S.length) + '</div>'
     + '<div class="note" style="padding:2px 0 0">1着→2着→3着のフォーメーション。列に1頭ずつ「増える点数のわりに当たる確率が一番増える馬」を足して、10点まで。2026年: 平均9.4点・的中20%／19%・回収92%／93%(1〜6月／7〜12月)。</div>';
   return h + '<div class="note" style="padding:4px 0 0">3連複のフォーメーションは、目標の確率に届くまで列に1頭ずつ足して作ったもの(2026年で、目標どおりかやや上の的中)。人気順のフォーメーションより同じ点数で的中・回収とも少し良い(例: 人気順 30点で73%・回収66〜69%)。3連単は同じ的中率に3連複の約5倍の点数がかかる(的中48%に 3連複10点・3連単48点)。マルチは3連複と的中が同じで点数6倍。</div></div>'; }
+// 12/15: 競輪の「混戦の狙い目」。3連単のオッズで1着の人気が10%以上の選手が4人以上いるレースで、
+//   人気1位ではない・自分も人気10%以上・逃げ・3人以上のラインの先頭・予想印◎でも得点1位でもない選手。
+//   2025年7月〜2026年11月(学習に使っていないAI・確定オッズ、約3.8万レース)で 前半2,074人／後半2,264人(1日9人ほど):
+//   1着 19.2%／19.4%(人気 16.3%／16.3%)、3着内 55.0%／54.3%(人気 51.0%／51.0%)。人気より2割ほど多く1着に来る。
+//   一般戦で強く(1着 20.0%／19.5%、人気 16.5%)、重賞は前半だけ差なし(15.1%／18.9%、人気 15.3%／15.4%)。人気5%未満の逃げ先頭は逆に来ない。
+//   買い方の回収(確定オッズ): 2車単 狙い目→番手(1点) 89%／89%・的中10%、3連単 狙い目→(番手+人気上位3人)→(番手+人気上位3人) 88%／85%(ふつうの買い方は70〜75%)。
+function kxMkt(R){ var q = {}, S = 0, n = 0; (R.j || []).forEach(function(x){ if (x[4] > 0) { q[x[0]] = (q[x[0]] || 0) + 1 / x[4]; S += 1 / x[4]; n++; } });
+  if (!S || n < (R.j || []).length * 0.6) return null; Object.keys(q).forEach(function(k){ q[k] /= S; }); return q; }
+function kxOf(R){ if (CFG.unit != '車' || !R.ent || !R.ent.length) return null; var q = kxMkt(R); if (!q) return null;
+  var ks = Object.keys(q), n10 = ks.filter(function(k){ return q[k] >= 0.10; }).length; if (n10 < 4) return null;
+  var fav = ks.reduce(function(a, k){ return a == null || q[k] > q[a] ? k : a; }, null);
+  var top = Math.max.apply(null, R.ent.map(function(e){ return e.sc || 0; }));
+  var lineOf = function(c){ return (R.nr || []).filter(function(L){ return L.indexOf(c) >= 0; })[0] || [c]; };
+  var rk = ks.slice().sort(function(a, b){ return q[b] - q[a]; }).map(Number);
+  var L = R.ent.filter(function(e){ var ln = lineOf(e.c); return String(e.c) != fav && (q[e.c] || 0) >= 0.10 && e.tac == '逃' && ln.length >= 3 && ln[0] == e.c && e.mk != '◎' && (e.sc || 0) < top; })
+    .map(function(e){ var ln = lineOf(e.c), ban = ln[1], tops = rk.filter(function(c){ return c != e.c; }).slice(0, 3), pt = [ban].concat(tops.filter(function(c){ return c != ban; }));
+      var t3 = []; pt.forEach(function(a){ pt.forEach(function(b){ if (a != b) t3.push(e.c + '-' + a + '-' + b); }); });
+      return {e:e, q:q[e.c] || 0, ban:ban, t2:e.c + '-' + ban, t3:t3, nm:((R.cars || []).filter(function(c){ return c[0] == e.c; })[0] || [])[1] || ''}; });
+  return L.length ? {L:L, n10:n10, fav:+fav, gr:R.gr || ''} : null; }
+function kxBox(R){ var X = kxOf(R); if (!X) return '';
+  var h = '<div class="box" style="border-color:#C9362F"><h3 style="margin:0 0 4px">🎯 混戦の狙い目</h3><p class="note" style="padding:0 0 6px">1着の人気10%以上が' + X.n10 + '人の混戦。人気1位ではないが人気10%以上ある、3人以上のラインの先頭の逃げ選手(予想印◎・得点1位は除く)は、過去約3.8万レースで人気より2割ほど多く1着に来ていました(1着19%、人気16%。3着内55%、人気51%)。一般戦で強く、重賞はやや弱めです。</p>';
+  X.L.forEach(function(z){ h += '<div style="margin:6px 0"><b>' + z.e.c + '番 ' + z.nm + '</b> ・ 人気(1着) ' + pct(z.q, 0) + ' ・ 得点 ' + (z.e.sc || '-') + ' ・ 番手 ' + z.ban + '番'
+      + '<div style="margin-top:3px;font-size:1.02rem"><small>2車単</small> <b>' + z.t2 + '</b> ・ <small>3連単 ' + z.t3.length + '点</small> ' + z.t3.map(function(k){ return '<b style="white-space:nowrap">' + k + '</b>'; }).join(' ') + '</div></div>'; });
+  return h + '<p class="note" style="padding:4px 0 0">過去の回収(確定オッズ): 2車単 狙い目→番手(1点) 89%／89%(前半／後半、的中10%)、3連単この形 88%／85%。ふつうの買い方(70〜75%)よりは良いが、100%は超えていません。</p></div>'; }
 function posBox(R){ var E = (R.ent || []).filter(function(e){ return e.ps; }); if (!E.length) return '';
   E = E.slice().sort(function(a, b){ return a.c - b.c; });
   var mx = [0, 1, 2].map(function(k){ var v = E.map(function(e){ return e.ps[k]; }).sort(function(a, b){ return b - a; }); return [v[0], v[1], v[2]]; });
@@ -584,7 +608,7 @@ function pAI(R){
     h += '<tr>' + wk(R, n) + '<td style="font-weight:800">' + mk[n] + '</td><td class="rc"><b>' + nameOf(R, n) + '</b> ' + kesi(R, n) + udan(R, n) + '</td><td class="pc"><b>' + pct(w) + '</b><div class="bar"><i style="width:' + Math.round(w*100) + '%"></i></div></td><td><b>' + pct(Math.max(0, t3 - w), 0) + '</b></td><td>' + pct(t3, 0) + '</td>' + (EVH ? (function(){ var e = EN[n] || {}, pl = e.pl || [], pm = pl[0] > 0 && pl[1] > 0 ? (pl[0] + pl[1]) / 2 : null; return evc(e.od > 0 ? w * e.od : null) + evc(pm ? t3 * pm : null); })() : '') + '</tr>'; });
   var MR2 = manV(R);
   if (MR2 != null) h += '<div class="box"><div style="display:flex;justify-content:space-between;align-items:baseline"><span>' + (CFG.unit == '馬' ? '万馬券率(3連複が1万円以上)' : '万車率(3連単1万円以上)') + '</span><b style="font-size:1.3rem;' + (MR2 >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(MR2, 0) + '</b></div><a class="old" style="margin:6px 0 0;text-align:left" data-gotool="man">' + (CFG.unit == '馬' ? '万馬券' : '万車') + '狙いの買い目を見る ›</a></div>';
-  return h + '</tbody></table>' + (UM ? '</div>' : '') + posBox(R) + payBox(R) + anaBox(R) + '<p class="note">1着率はAIの予想(' + (R.mode == 'odds' ? 'オッズとAIの合成' : R.mode == 'yoso' ? '発売前なので、netkeibaの予想オッズとAIの合成。発売が始まると本物のオッズに切り替わります' : 'オッズが出る前なのでAIだけ') + ')。2-3着は2着か3着に来る確率、3着内は3着以内に来る確率。' + (CFG.unit == '馬' ? '<br><b>期待値</b>: 単勝は 1着率×単勝オッズ、複勝は 3着内率×複勝オッズ(下限と上限の真ん中)。1.00以上(赤)ならプラスの見込み、0.90以上はうすい赤。オッズは更新のたびに変わります。' : '') + (CFG.unit == '車' ? '<br><b>消し</b>: 3着内率10%未満(過去約5万レースで実際の3着内は5%前後、1着は0.5%)。<b>1着なし</b>: 1着率2%未満(実際の1着は1%未満。2・3着はある)。' : '') + '</p>' + leadTbl(R) + exTbl(R); }
+  return h + '</tbody></table>' + (UM ? '</div>' : '') + kxBox(R) + posBox(R) + payBox(R) + anaBox(R) + '<p class="note">1着率はAIの予想(' + (R.mode == 'odds' ? 'オッズとAIの合成' : R.mode == 'yoso' ? '発売前なので、netkeibaの予想オッズとAIの合成。発売が始まると本物のオッズに切り替わります' : 'オッズが出る前なのでAIだけ') + ')。2-3着は2着か3着に来る確率、3着内は3着以内に来る確率。' + (CFG.unit == '馬' ? '<br><b>期待値</b>: 単勝は 1着率×単勝オッズ、複勝は 3着内率×複勝オッズ(下限と上限の真ん中)。1.00以上(赤)ならプラスの見込み、0.90以上はうすい赤。オッズは更新のたびに変わります。' : '') + (CFG.unit == '車' ? '<br><b>消し</b>: 3着内率10%未満(過去約5万レースで実際の3着内は5%前後、1着は0.5%)。<b>1着なし</b>: 1着率2%未満(実際の1着は1%未満。2・3着はある)。' : '') + '</p>' + leadTbl(R) + exTbl(R); }
 // 先頭車別(12/7): 1着の車を選ぶと、そのとき他の車が2着・3着に来る率(AIの3連単確率から)。列ごとに1位=赤・2位=うすい赤
 // 12/10: EXデータ(WINTICKETのEXデータを、自前の過去データ 2025/1〜2026/11中旬 で作り直したもの。tools/k_ex.py)
 var EXC = [['pos','位置別',['先頭','番手','3番手以降','単騎']], ['rt','レース種別',['予選','準決勝','決勝','シード戦','敗者戦']], ['bank','周長別',['333','400','500']],
