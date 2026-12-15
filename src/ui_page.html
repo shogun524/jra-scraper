@@ -551,8 +551,23 @@ function kayaOf(R){ if (CFG.unit != '車' || !R.ent || !R.ent.length || kgOf(R))
     if (ln.length >= 2 && ln[0] == c && (q[ln[1]] || 0) <= 0.03) out.push({k:'A', c:c, nm:nm(c), q:q[c] || 0, rk:rk.indexOf(c) + 1, why:(isFav ? '人気1位' : '予想印◎') + (q[c] >= 0.5 ? '(鉄板)' : '') + 'なのに、番手の' + ln[1] + '番の人気が' + pct(q[ln[1]] || 0, 0) + 'しかない(後ろが弱い)'});
     if (isHon && rk.indexOf(c) + 1 >= 3) out.push({k:'B', c:c, nm:nm(c), q:q[c] || 0, rk:rk.indexOf(c) + 1, why:'予想印◎なのに人気' + (rk.indexOf(c) + 1) + '位まで下がっている'}); });
   return out.length ? out : null; }
+// 12/15: 重賞の穴「強い先行の後ろが3着に残る」。重賞で、ラインの先頭が1着の人気30%以上(強い先行)のとき、
+//   そのラインの後ろ(番手以降)で人気3%以下の選手(ほとんどが3番手)。2025年1月〜2026年11月の重賞 約5,200レース:
+//   2025年 596人 3着内 30.9%(人気 22.2%)、2026年 441人 3着内 28.6%(人気 21.8%)。2着内は 6〜8%、1着はほぼ無い(3着に残る形)。
+//   一般戦では同じ条件でも差が無い(28.9%／29.5%、人気 28.5%／27.3%)。先頭の人気が10%以下のラインの後ろだと人気どおり。重賞のレースの2割ほどで出る
+function kgAna(R){ if (CFG.unit != '車' || !kgOf(R) || !R.ent) return null; var q = kxMkt(R); if (!q) return null;
+  var ks = Object.keys(q), fav = ks.reduce(function(a, k){ return a == null || q[k] > q[a] ? k : a; }, null);
+  var nm = function(c){ return ((R.cars || []).filter(function(x){ return x[0] == c; })[0] || [])[1] || ''; };
+  var out = [];
+  (R.nr || []).forEach(function(L){ if (L.length < 2 || (q[L[0]] || 0) < 0.30) return;
+    L.slice(1).forEach(function(c){ if (String(c) == fav || (q[c] || 0) > 0.03) return;
+      out.push({c:c, nm:nm(c), q3:q[c] || 0, lead:L[0], ban:L[1], pos:L.indexOf(c) + 1, lq:q[L[0]]}); }); });
+  return out.length ? out : null; }
 function kayaBox(R){ if (CFG.unit == '車' && kgOf(R) && kxMkt(R)) { var q = kxMkt(R), f = Object.keys(q).reduce(function(a, k){ return a == null || q[k] > q[a] ? k : a; }, null);
-    return '<div class="box" style="border-color:#1F6FB2"><h3 style="margin:0 0 4px">重賞の人気1位</h3><p class="note" style="padding:0">' + f + '番(人気' + pct(q[f], 0) + ')。重賞の人気1位は、人気以上に来ています(2025年／2026年: 1着 43%／42%、人気 41%／40%。3着外 25%／24%、人気 28%／28%)。'
+    var GA = kgAna(R), ga = GA ? '<div class="box" style="border-color:#C9362F"><h3 style="margin:0 0 4px">🎯 重賞の穴: 強い先行の後ろが3着に残る</h3>'
+      + GA.map(function(z){ return '<div style="margin:6px 0"><b>' + z.c + '番 ' + z.nm + '</b> ・ 人気(1着) ' + pct(z.q3, 0) + '<br><small>' + z.lead + '番(人気' + pct(z.lq, 0) + ')のラインの' + z.pos + '番目。3着の候補に。例: 3連単 ' + z.lead + '-' + (z.c == z.ban ? '全' : z.ban) + '-' + z.c + '、3連複 ' + [z.lead, z.ban, z.c].filter(function(v, i, a){ return a.indexOf(v) == i; }).join('-') + (z.c == z.ban ? '-全' : '') + '</small></div>'; }).join('')
+      + '<p class="note" style="padding:4px 0 0">重賞で、1着の人気30%以上の先行の後ろについた人気3%以下の選手は、3着内が人気よりかなり多い(2025年 30.9%、人気22.2% ／ 2026年 28.6%、人気21.8%)。2着内は6〜8%なので、3着に残る形です。一般戦では差がありません。</p></div>' : '';
+    return ga + '<div class="box" style="border-color:#1F6FB2"><h3 style="margin:0 0 4px">重賞の人気1位</h3><p class="note" style="padding:0">' + f + '番(人気' + pct(q[f], 0) + ')。重賞の人気1位は、人気以上に来ています(2025年／2026年: 1着 43%／42%、人気 41%／40%。3着外 25%／24%、人気 28%／28%)。'
       + '鉄板(人気45%以上)なら 1着 61%／60%(人気 57%／57%)。重賞では「人気が怪しい」は出していません(重賞だけで探しても、年をまたいで当てはまる条件が見つからなかったため)。</p></div>'; }
   var L = kayaOf(R); if (!L) return '';
   var h = '<div class="box" style="border-color:#7A3FB0"><h3 style="margin:0 0 4px">⚠ 人気が怪しい</h3>';
