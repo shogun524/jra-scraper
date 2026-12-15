@@ -530,6 +530,28 @@ function kxOf(R){ if (CFG.unit != '車' || !R.ent || !R.ent.length) return null;
       var t3 = []; pt.forEach(function(a){ pt.forEach(function(b){ if (a != b) t3.push(e.c + '-' + a + '-' + b); }); });
       return {e:e, q:q[e.c] || 0, ban:ban, t2:e.c + '-' + ban, t3:t3, nm:((R.cars || []).filter(function(c){ return c[0] == e.c; })[0] || [])[1] || ''}; });
   return L.length ? {L:L, n10:n10, fav:+fav, gr:R.gr || ''} : null; }
+// 12/15: 競輪の「人気が怪しい」。来るか来ないかで確かめた(2025年7月〜2026年11月、確定オッズ。前半／後半)。
+//   A 人気1位(または予想印◎)がラインの先頭なのに、番手の選手の人気が3%以下(後ろが弱い):
+//     人気1位 281／298人: 1着 53.4%／52.3%(人気 57.1%／54.6%)、3着外 21.7%／21.5%(人気 19.6%／19.9%)
+//     予想印◎ 240／268人: 1着 54.2%／48.1%(人気 58.6%／53.4%)、3着外 19.2%／25.0%(人気 17.9%／20.2%)
+//     (番手の人気5%超の人気1位は逆に人気より来る: 1着 50.2%／49.6%、人気 48.1%／47.8%)
+//   B 予想印◎なのに人気3位以下: 796／868人 1着 15.7%／15.7%(人気 17.8%／17.7%)、3着外 48.4%／47.1%(人気 44.9%／44.8%)
+//   重賞はレースが少なく確かめきれない(Bは重賞 120／117人で 3着外 55.0%／52.1%、人気 50.8%／50.6%)
+function kayaOf(R){ if (CFG.unit != '車' || !R.ent || !R.ent.length) return null; var q = kxMkt(R); if (!q) return null;
+  var ks = Object.keys(q), rk = ks.slice().sort(function(a, b){ return q[b] - q[a]; }).map(Number), fav = rk[0];
+  var lineOf = function(c){ return (R.nr || []).filter(function(L){ return L.indexOf(c) >= 0; })[0] || [c]; };
+  var nm = function(c){ return ((R.cars || []).filter(function(x){ return x[0] == c; })[0] || [])[1] || ''; };
+  var out = [];
+  R.ent.forEach(function(e){ var c = e.c, isFav = c == fav, isHon = e.mk == '◎'; if (!isFav && !isHon) return;
+    var ln = lineOf(c);
+    if (ln.length >= 2 && ln[0] == c && (q[ln[1]] || 0) <= 0.03) out.push({k:'A', c:c, nm:nm(c), q:q[c] || 0, rk:rk.indexOf(c) + 1, why:(isFav ? '人気1位' : '予想印◎') + (q[c] >= 0.5 ? '(鉄板)' : '') + 'なのに、番手の' + ln[1] + '番の人気が' + pct(q[ln[1]] || 0, 0) + 'しかない(後ろが弱い)'});
+    if (isHon && rk.indexOf(c) + 1 >= 3) out.push({k:'B', c:c, nm:nm(c), q:q[c] || 0, rk:rk.indexOf(c) + 1, why:'予想印◎なのに人気' + (rk.indexOf(c) + 1) + '位まで下がっている'}); });
+  return out.length ? out : null; }
+function kayaBox(R){ var L = kayaOf(R); if (!L) return '';
+  var h = '<div class="box" style="border-color:#7A3FB0"><h3 style="margin:0 0 4px">⚠ 人気が怪しい</h3>';
+  L.forEach(function(z){ h += '<div style="margin:6px 0"><b>' + z.c + '番 ' + z.nm + '</b> ・ 人気(1着) ' + pct(z.q, 0) + '(' + z.rk + '位)<br><small>' + z.why + '</small></div>'; });
+  return h + '<p class="note" style="padding:4px 0 0">過去(前半／後半)、人気1位で後ろが弱いと 1着 53%／52%(人気57%／55%)、3着外 22%／22%(人気20%／20%)。'
+    + '◎で後ろが弱いと 1着 54%／48%(人気59%／53%)。◎なのに人気3位以下だと 1着 16%／16%(人気18%／18%)、3着外 48%／47%(人気45%／45%)。重賞はレースが少なくまだ確かめきれていません。</p></div>'; }
 function kxBox(R){ var X = kxOf(R); if (!X) return '';
   var h = '<div class="box" style="border-color:#C9362F"><h3 style="margin:0 0 4px">🎯 混戦の狙い目</h3><p class="note" style="padding:0 0 6px">1着の人気10%以上が' + X.n10 + '人の混戦。人気1位ではないが人気10%以上ある、3人以上のラインの先頭の逃げ選手(予想印◎・得点1位は除く)は、過去約3.8万レースで人気より2割ほど多く1着に来ていました(1着19%、人気16%。3着内55%、人気51%)。一般戦で強く、重賞はやや弱めです。</p>';
   X.L.forEach(function(z){ h += '<div style="margin:6px 0"><b>' + z.e.c + '番 ' + z.nm + '</b> ・ 人気(1着) ' + pct(z.q, 0) + ' ・ 得点 ' + (z.e.sc || '-') + ' ・ 番手 ' + z.ban + '番'
@@ -608,7 +630,7 @@ function pAI(R){
     h += '<tr>' + wk(R, n) + '<td style="font-weight:800">' + mk[n] + '</td><td class="rc"><b>' + nameOf(R, n) + '</b> ' + kesi(R, n) + udan(R, n) + '</td><td class="pc"><b>' + pct(w) + '</b><div class="bar"><i style="width:' + Math.round(w*100) + '%"></i></div></td><td><b>' + pct(Math.max(0, t3 - w), 0) + '</b></td><td>' + pct(t3, 0) + '</td>' + (EVH ? (function(){ var e = EN[n] || {}, pl = e.pl || [], pm = pl[0] > 0 && pl[1] > 0 ? (pl[0] + pl[1]) / 2 : null; return evc(e.od > 0 ? w * e.od : null) + evc(pm ? t3 * pm : null); })() : '') + '</tr>'; });
   var MR2 = manV(R);
   if (MR2 != null) h += '<div class="box"><div style="display:flex;justify-content:space-between;align-items:baseline"><span>' + (CFG.unit == '馬' ? '万馬券率(3連複が1万円以上)' : '万車率(3連単1万円以上)') + '</span><b style="font-size:1.3rem;' + (MR2 >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(MR2, 0) + '</b></div><a class="old" style="margin:6px 0 0;text-align:left" data-gotool="man">' + (CFG.unit == '馬' ? '万馬券' : '万車') + '狙いの買い目を見る ›</a></div>';
-  return h + '</tbody></table>' + (UM ? '</div>' : '') + kxBox(R) + posBox(R) + payBox(R) + anaBox(R) + '<p class="note">1着率はAIの予想(' + (R.mode == 'odds' ? 'オッズとAIの合成' : R.mode == 'yoso' ? '発売前なので、netkeibaの予想オッズとAIの合成。発売が始まると本物のオッズに切り替わります' : 'オッズが出る前なのでAIだけ') + ')。2-3着は2着か3着に来る確率、3着内は3着以内に来る確率。' + (CFG.unit == '馬' ? '<br><b>期待値</b>: 単勝は 1着率×単勝オッズ、複勝は 3着内率×複勝オッズ(下限と上限の真ん中)。1.00以上(赤)ならプラスの見込み、0.90以上はうすい赤。オッズは更新のたびに変わります。' : '') + (CFG.unit == '車' ? '<br><b>消し</b>: 3着内率10%未満(過去約5万レースで実際の3着内は5%前後、1着は0.5%)。<b>1着なし</b>: 1着率2%未満(実際の1着は1%未満。2・3着はある)。' : '') + '</p>' + leadTbl(R) + exTbl(R); }
+  return h + '</tbody></table>' + (UM ? '</div>' : '') + kayaBox(R) + kxBox(R) + posBox(R) + payBox(R) + anaBox(R) + '<p class="note">1着率はAIの予想(' + (R.mode == 'odds' ? 'オッズとAIの合成' : R.mode == 'yoso' ? '発売前なので、netkeibaの予想オッズとAIの合成。発売が始まると本物のオッズに切り替わります' : 'オッズが出る前なのでAIだけ') + ')。2-3着は2着か3着に来る確率、3着内は3着以内に来る確率。' + (CFG.unit == '馬' ? '<br><b>期待値</b>: 単勝は 1着率×単勝オッズ、複勝は 3着内率×複勝オッズ(下限と上限の真ん中)。1.00以上(赤)ならプラスの見込み、0.90以上はうすい赤。オッズは更新のたびに変わります。' : '') + (CFG.unit == '車' ? '<br><b>消し</b>: 3着内率10%未満(過去約5万レースで実際の3着内は5%前後、1着は0.5%)。<b>1着なし</b>: 1着率2%未満(実際の1着は1%未満。2・3着はある)。' : '') + '</p>' + leadTbl(R) + exTbl(R); }
 // 先頭車別(12/7): 1着の車を選ぶと、そのとき他の車が2着・3着に来る率(AIの3連単確率から)。列ごとに1位=赤・2位=うすい赤
 // 12/10: EXデータ(WINTICKETのEXデータを、自前の過去データ 2025/1〜2026/11中旬 で作り直したもの。tools/k_ex.py)
 var EXC = [['pos','位置別',['先頭','番手','3番手以降','単騎']], ['rt','レース種別',['予選','準決勝','決勝','シード戦','敗者戦']], ['bank','周長別',['333','400','500']],
