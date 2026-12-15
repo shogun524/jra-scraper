@@ -537,7 +537,11 @@ function kxOf(R){ if (CFG.unit != '車' || !R.ent || !R.ent.length) return null;
 //     (番手の人気5%超の人気1位は逆に人気より来る: 1着 50.2%／49.6%、人気 48.1%／47.8%)
 //   B 予想印◎なのに人気3位以下: 796／868人 1着 15.7%／15.7%(人気 17.8%／17.7%)、3着外 48.4%／47.1%(人気 44.9%／44.8%)
 //   重賞はレースが少なく確かめきれない(Bは重賞 120／117人で 3着外 55.0%／52.1%、人気 50.8%／50.6%)
-function kayaOf(R){ if (CFG.unit != '車' || !R.ent || !R.ent.length) return null; var q = kxMkt(R); if (!q) return null;
+// 12/15: 重賞(G3以上)では出さない。2025年1月〜2026年11月の重賞 約5,200レースで、人気1位は人気以上に来ていた
+//   (1着 43.4%／41.9%、人気 40.5%／40.2%。3着外 24.9%／24.4%、人気 28.0%／28.1%。2025年／2026年)。鉄板(人気45%以上)も 1着 61.2%／59.5%(人気 56.9%／57.3%)。
+//   重賞だけで「来ない」条件を2025年で選んで2026年で確かめると、同じ向きに出たのは2割ほどで、A・Bも年で向きが変わった
+function kgOf(R){ return /^(G1|G2|G3|GP)$/.test(R.gr || ''); }
+function kayaOf(R){ if (CFG.unit != '車' || !R.ent || !R.ent.length || kgOf(R)) return null; var q = kxMkt(R); if (!q) return null;
   var ks = Object.keys(q), rk = ks.slice().sort(function(a, b){ return q[b] - q[a]; }).map(Number), fav = rk[0];
   var lineOf = function(c){ return (R.nr || []).filter(function(L){ return L.indexOf(c) >= 0; })[0] || [c]; };
   var nm = function(c){ return ((R.cars || []).filter(function(x){ return x[0] == c; })[0] || [])[1] || ''; };
@@ -547,7 +551,10 @@ function kayaOf(R){ if (CFG.unit != '車' || !R.ent || !R.ent.length) return nul
     if (ln.length >= 2 && ln[0] == c && (q[ln[1]] || 0) <= 0.03) out.push({k:'A', c:c, nm:nm(c), q:q[c] || 0, rk:rk.indexOf(c) + 1, why:(isFav ? '人気1位' : '予想印◎') + (q[c] >= 0.5 ? '(鉄板)' : '') + 'なのに、番手の' + ln[1] + '番の人気が' + pct(q[ln[1]] || 0, 0) + 'しかない(後ろが弱い)'});
     if (isHon && rk.indexOf(c) + 1 >= 3) out.push({k:'B', c:c, nm:nm(c), q:q[c] || 0, rk:rk.indexOf(c) + 1, why:'予想印◎なのに人気' + (rk.indexOf(c) + 1) + '位まで下がっている'}); });
   return out.length ? out : null; }
-function kayaBox(R){ var L = kayaOf(R); if (!L) return '';
+function kayaBox(R){ if (CFG.unit == '車' && kgOf(R) && kxMkt(R)) { var q = kxMkt(R), f = Object.keys(q).reduce(function(a, k){ return a == null || q[k] > q[a] ? k : a; }, null);
+    return '<div class="box" style="border-color:#1F6FB2"><h3 style="margin:0 0 4px">重賞の人気1位</h3><p class="note" style="padding:0">' + f + '番(人気' + pct(q[f], 0) + ')。重賞の人気1位は、人気以上に来ています(2025年／2026年: 1着 43%／42%、人気 41%／40%。3着外 25%／24%、人気 28%／28%)。'
+      + '鉄板(人気45%以上)なら 1着 61%／60%(人気 57%／57%)。重賞では「人気が怪しい」は出していません(重賞だけで探しても、年をまたいで当てはまる条件が見つからなかったため)。</p></div>'; }
+  var L = kayaOf(R); if (!L) return '';
   var h = '<div class="box" style="border-color:#7A3FB0"><h3 style="margin:0 0 4px">⚠ 人気が怪しい</h3>';
   L.forEach(function(z){ h += '<div style="margin:6px 0"><b>' + z.c + '番 ' + z.nm + '</b> ・ 人気(1着) ' + pct(z.q, 0) + '(' + z.rk + '位)<br><small>' + z.why + '</small></div>'; });
   return h + '<p class="note" style="padding:4px 0 0">過去(前半／後半)、人気1位で後ろが弱いと 1着 53%／52%(人気57%／55%)、3着外 22%／22%(人気20%／20%)。'
