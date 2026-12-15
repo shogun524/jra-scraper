@@ -534,7 +534,7 @@ function kxBox(R){ var X = kxOf(R); if (!X) return '';
   var h = '<div class="box" style="border-color:#C9362F"><h3 style="margin:0 0 4px">🎯 混戦の狙い目</h3><p class="note" style="padding:0 0 6px">1着の人気10%以上が' + X.n10 + '人の混戦。人気1位ではないが人気10%以上ある、3人以上のラインの先頭の逃げ選手(予想印◎・得点1位は除く)は、過去約3.8万レースで人気より2割ほど多く1着に来ていました(1着19%、人気16%。3着内55%、人気51%)。一般戦で強く、重賞はやや弱めです。</p>';
   X.L.forEach(function(z){ h += '<div style="margin:6px 0"><b>' + z.e.c + '番 ' + z.nm + '</b> ・ 人気(1着) ' + pct(z.q, 0) + ' ・ 得点 ' + (z.e.sc || '-') + ' ・ 番手 ' + z.ban + '番'
       + '<div style="margin-top:3px;font-size:1.02rem"><small>2車単</small> <b>' + z.t2 + '</b> ・ <small>3連単 ' + z.t3.length + '点</small> ' + z.t3.map(function(k){ return '<b style="white-space:nowrap">' + k + '</b>'; }).join(' ') + '</div></div>'; });
-  return h + '<p class="note" style="padding:4px 0 0">過去の回収(確定オッズ): 2車単 狙い目→番手(1点) 89%／89%(前半／後半、的中10%)、3連単この形 88%／85%。ふつうの買い方(70〜75%)よりは良いが、100%は超えていません。</p></div>'; }
+  return h + '<p class="note" style="padding:4px 0 0">過去(前半／後半): 1着 19.2%／19.4%(人気16.3%)、3着内 55.0%／54.3%(人気51.0%)。狙い目→番手で2車単が決まったのは10%／10%。</p></div>'; }
 function posBox(R){ var E = (R.ent || []).filter(function(e){ return e.ps; }); if (!E.length) return '';
   E = E.slice().sort(function(a, b){ return a.c - b.c; });
   var mx = [0, 1, 2].map(function(k){ var v = E.map(function(e){ return e.ps[k]; }).sort(function(a, b){ return b - a; }); return [v[0], v[1], v[2]]; });
