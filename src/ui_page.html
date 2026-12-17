@@ -250,9 +250,19 @@ function payBox(R){ if (CFG.unit != '馬') return ''; var T = [['3f', '3連複']
   return h + '<p class="note" style="padding:6px 0 0">今のオッズから、実際の配当がどのくらいになりそうかの予想(人気薄が買われすぎの分を補正)。JRAの11/14〜11/30で確かめると、「8割」の範囲に入ったのは3連複83%・馬連81%、「半分」は3連複51%・馬連50%。棒は配当がその金額の帯になる見込みで、実際の割合とほぼ同じでした。</p></div>'; }
 function manV(R){ return CFG.unit == '馬' ? man3f(R) : manOf(R); }
 function manW(){ return CFG.unit == '馬' ? '万馬券率(3連複)' : '万車率'; }
+// 12/17: 通知を送ったレースのラベル(競輪)。docs/_notified.json(通知の送信記録)を読む。届いた通知と同じ中身を出す
+var KNOTI = {};
+function loadKNoti(){ if (CFG.unit != '車') return; fetch('_notified.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : {}; }).then(function(o){
+    var L = (o && D && o.date == String(D.date || '').replace(/-/g, '').replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3') || o && D && o.date == D.date) ? (o.lines || {}) : {};
+    var ch = JSON.stringify(L) != JSON.stringify(KNOTI); KNOTI = L; if (ch && !document.getElementById('sheet').innerHTML) { var y = window.scrollY; route(); window.scrollTo(0, y); } }).catch(function(){}); }
+function knOf(R){ return KNOTI[R.k] || null; }
+var KN_LB = [[/人気が怪しい/, '人気が怪しい'], [/1着が来やすい/, '1着が来やすい'], [/3着に残りやすい/, '3着に残る'], [/混戦の狙い目/, '混戦の狙い目'], [/重賞の穴/, '重賞の穴'], [/重賞の1着候補/, '重賞1着候補'], [/鉄板/, '鉄板']];
+function knTag(R){ var N = knOf(R); if (!N) return ''; var lb = []; (N.L || []).forEach(function(l){ KN_LB.forEach(function(x){ if (x[0].test(l) && lb.indexOf(x[1]) < 0) lb.push(x[1]); }); });
+  return '<span class="tag" style="background:#111;color:#fff">🔔通知 ' + (N.t || '') + '</span>' + lb.map(function(x){ return ' <span class="tag" style="background:#FFE7A3;color:#7A4B00">' + x + '</span>'; }).join(''); }
+function knBox(R){ var N = knOf(R); if (!N) return ''; return '<div style="margin:8px 16px 0;padding:10px 12px;border-radius:8px;background:#111;color:#fff"><b>🔔 ' + (N.t ? N.t + ' に' : '') + '通知を送ったレース</b><div style="margin-top:6px;font-size:.9rem;line-height:1.5;white-space:pre-wrap">' + (N.L || []).map(function(l){ return String(l).replace(/</g, '&lt;'); }).join('\n') + '</div></div>'; }
 function card(R){ var g = grade(R), f = fav(R);
   return '<a class="sc" href="#k=' + R.k + '"><div class="h">' + (g[0] ? '<span class="gb ' + g[1] + '">' + g[0] + '</span>' : '<span class="gb">一般</span>') + '<span class="v">' + R.v + '</span></div>'
-    + '<div class="b"><b>' + R.no + 'R ' + (R.dl||'') + '</b><div class="m"><span>' + (R.t || '') + '</span></div>'
+    + '<div class="b"><b>' + R.no + 'R ' + (R.dl||'') + '</b>' + (knOf(R) ? '<div style="margin-top:4px">' + knTag(R) + '</div>' : '') + '<div class="m"><span>' + (R.t || '') + '</span></div>'
     + (manV(R) != null ? '<div class="m"><span>' + manW() + '</span><b style="' + (manV(R) >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(manV(R), 0) + '</b></div>' : '')
     + '<div class="m"><span>AI本命 ' + sq(R, f) + '</span><b>' + pct(R._p1[f], 0) + '</b></div>' + (R.tk && R.tk.tags.length ? '<div class="m" style="flex-wrap:wrap">' + tkTags(R) + '</div>' : '') + (favRisk(R) ? '<div class="m"><b style="color:' + (favRisk(R) == 2 ? '#C9362F' : '#A07000') + '">' + (favRisk(R) == 2 ? '混戦(1位も3回に1回)' : '1位やや不安') + '</b></div>' : '') + '</div></a>'; }
 function nearest(v){ var rs = races().filter(function(x){ return x.v == v; }), t = nowHM(); return (rs.filter(function(x){ return (x.dl||'') >= t; })[0] || rs[rs.length-1] || {}).k; }
@@ -297,7 +307,7 @@ function racePage(k){
   if (S.key != k) { S.key = k; S.f = {1:[],2:[],3:[]}; S.afH = []; S.aru = {}; S.heads = []; S.oddsHead = null; }
   var rs = races().filter(function(x){ return x.v == R.v; }), t = nowHM(), VS = []; races().forEach(function(r){ if (VS.indexOf(r.v) < 0) VS.push(r.v); });
   var h = '<div class="vh"><select id="vsel" class="vsel">' + VS.map(function(v){ return '<option' + (v == R.v ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select><span>' + md(D.date) + '</span></div>';
-  h += '<div class="rtabs">' + rs.map(function(x){ return '<a href="#k=' + x.k + '" class="' + (x.k == R.k ? 'on' : (x.dl||'') < t ? 'past' : '') + '">' + x.no + 'R</a>'; }).join('') + '</div>';
+  h += '<div class="rtabs">' + rs.map(function(x){ return '<a href="#k=' + x.k + '" class="' + (x.k == R.k ? 'on' : (x.dl||'') < t ? 'past' : '') + '">' + x.no + 'R' + (knOf(x) ? '🔔' : '') + '</a>'; }).join('') + '</div>' + knBox(R);
   var g = grade(R);
   var MR = manV(R), MW = manW();
   h += '<div class="rmeta"><span class="dl"><small>締切 </small>' + (R.dl||'-') + '</span>' + (MR != null ? '<span class="chip" style="background:' + (MR >= 0.4 ? '#C9362F;color:#fff' : '#FFF1E6;color:#B4471D') + ';font-size:.9rem">' + MW + ' ' + pct(MR, 0) + '</span>' : '<span class="chip">' + MW + ' オッズ待ち</span>') + (function(){ var P0 = CFG.unit == '馬' ? payDist(R, '3f') : null; return P0 ? '<span class="chip" style="font-size:.9rem">3連複 ' + yenR(P0.q25) + '〜' + yenR(P0.q75) + '</span>' : ''; })() + (g[0] ? '<span class="gb ' + g[1] + '">' + g[0] + '</span>' : '') + '<span class="chip">' + (R.t||'') + '</span>' + (R.mode == 'ai' ? '<span class="chip">オッズ前</span>' : R.mode == 'yoso' ? '<span class="chip" style="background:#EAF2FB;color:#1F6FB2">予想オッズ(netkeiba)</span>' : '') + '</div>';
@@ -974,8 +984,8 @@ document.getElementById('logo').innerHTML = CFG.name + '<small>AI予想</small>'
 // 12/12: JRAと香港のページを行き来する
 if (CFG.name == 'JRA AI' || CFG.name == '香港AI') { var nv = document.querySelector('.gnav'), xa = document.createElement('a'); xa.href = CFG.name == 'JRA AI' ? 'hk/' : '../'; xa.textContent = CFG.name == 'JRA AI' ? '香港・海外' : 'JRA'; xa.style.color = '#C9362F'; nv.appendChild(xa); }
 window.addEventListener('hashchange', function(){ route(); window.scrollTo(0, 0); });
-load(true); memoBtn();
-setInterval(function(){ load(false); }, 120000);
+load(true); memoBtn(); setTimeout(loadKNoti, 1500);
+setInterval(function(){ load(false); loadKNoti(); }, 120000);
 </script>
 </body>
 </html>
