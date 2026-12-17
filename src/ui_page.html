@@ -568,16 +568,29 @@ function kgenOf(R){ if (CFG.unit != '車' || !R.ent || !R.ent.length || kgOf(R))
   var rt = ktype(R.t), vp = KVP[String(R.k || '').split('_')[0]] || '', sc = R.ent.map(function(e){ return e.sc || 0; }).sort(function(a, b){ return b - a; });
   var W = [], H = [], T = [], ok = null;
   R.ent.forEach(function(e){ var c = e.c, r = rk.indexOf(c) + 1, qc = q[c] || 0, ln = lineOf(c), pos = ln.indexOf(c), p = {c:c, nm:nm(c), q:qc, rk:r};
-    if (e.mk == '◎' && n10 >= 5) W.push(Object.assign({why:'混戦(1着人気10%以上が' + n10 + '人)の予想印◎', s:1}, p));
-    if (e.mk == '◎' && r >= 3) W.push(Object.assign({why:'予想印◎なのに人気' + r + '位', s:1}, p));
-    if ((e.sc || 0) == sc[0] && sc[0] > 0 && /^(一般|選抜|チ一般|チ選抜)$/.test(rt)) W.push(Object.assign({why:'得点1位(' + rt + 'の得点1位は人気ほど勝てない)'}, p));
-    if (ln.length == 4 && pos == 0) H.push(Object.assign({why:'4人ラインの先頭', s:1}, p));
-    if (r == 2 && (e.age || 99) <= 25) H.push(Object.assign({why:'25歳以下の人気2位'}, p));
-    if (rt == '選抜' && e.tac == '逃') H.push(Object.assign({why:'選抜の逃げ'}, p));
-    if (c == fav && pos >= 1 && (q[ln[0]] || 0) <= 0.05) H.push(Object.assign({why:'人気1位で、前の' + ln[0] + '番の人気が' + pct(q[ln[0]] || 0, 0) + 'しかない', s:1}, p));
+    if (e.mk == '◎' && n10 >= 5) W.push(Object.assign({why:'混戦(1着人気10%以上が' + n10 + '人)の予想印◎', s:1, id:'W1'}, p));
+    if (e.mk == '◎' && r >= 3) W.push(Object.assign({why:'予想印◎なのに人気' + r + '位', s:1, id:'W2'}, p));
+    if ((e.sc || 0) == sc[0] && sc[0] > 0 && /^(一般|選抜|チ一般|チ選抜)$/.test(rt)) W.push(Object.assign({why:'得点1位(' + rt + 'の得点1位は人気ほど勝てない)', id:'W3'}, p));
+    if (ln.length == 4 && pos == 0) H.push(Object.assign({why:'4人ラインの先頭', s:1, id:'H1'}, p));
+    if (r == 2 && (e.age || 99) <= 25) H.push(Object.assign({why:'25歳以下の人気2位', id:'H2'}, p));
+    if (rt == '選抜' && e.tac == '逃') H.push(Object.assign({why:'選抜の逃げ', id:'H3'}, p));
+    if (c == fav && pos >= 1 && (q[ln[0]] || 0) <= 0.05) H.push(Object.assign({why:'人気1位で、前の' + ln[0] + '番の人気が' + pct(q[ln[0]] || 0, 0) + 'しかない', s:1, id:'H4'}, p));
     if (rt == 'チ予選' && pos == 2) T.push(Object.assign({why:'チャレンジ予選のライン3番手'}, p));
     if (rt == '準決勝' && (e.sc || 0) == sc[1] && sc[1] > 0) T.push(Object.assign({why:'準決勝の得点2位'}, p));
     if (vp && e.pref == vp && qc > 0.10 && qc <= 0.15) T.push(Object.assign({why:'地元(' + vp + ')で人気' + pct(qc, 0)}, p)); });
+  // 12/17: 同じ選手が「怪しい」と「1着が来やすい」の両方に当てはまるときは、両方に当てはまった選手の過去の結果で決める
+  //   (一般戦 2025年1月〜2026年11月。1着 2025年／2026年、かっこは人気)
+  //   W:怪しいを残す  得点1位×25歳以下の人気2位 70／80人 11.4%(29.0%)／23.8%(26.7%)、混戦の◎×選抜の逃げ 22／14人 9.1%(26.9%)／21.4%(28.0%)、
+  //                   混戦の◎×25歳以下の人気2位 31／22人 22.6%(22.5%)／9.1%(22.5%)、◎なのに人気3位以下×4人ラインの先頭 26／28人 15.4%(18.0%)／14.3%(17.8%)
+  //   H:来やすいを残す 混戦の◎×4人ラインの先頭 20／13人 45.0%(30.0%)／38.5%(24.1%)、得点1位×前が弱い人気1位 73／66人 50.7%(46.7%)／48.5%(46.3%)
+  //   0:どちらも出さない 得点1位×4人ラインの先頭 281／222人 55.9%(53.5%)／48.6%(50.1%)、得点1位×選抜の逃げ 188／206人 42.0%(38.4%)／38.8%(38.9%)
+  var KRES = {'W3|H2':['W', 150, '11%／24%(人気29%／27%)'], 'W1|H3':['W', 36, '9%／21%(人気27%／28%)'], 'W1|H2':['W', 53, '23%／9%(人気23%)'], 'W2|H1':['W', 54, '15%／14%(人気18%)'],
+              'W1|H1':['H', 33, '45%／39%(人気30%／24%)'], 'W3|H4':['H', 139, '51%／49%(人気47%／46%)'], 'W3|H1':['0', 503, '56%／49%(人気54%／50%)'], 'W3|H3':['0', 394, '42%／39%(人気38%／39%)']};
+  var dropW = [], dropH = [], both = [];
+  W.forEach(function(w){ H.forEach(function(hh){ if (w.c != hh.c) return; var R0 = KRES[w.id + '|' + hh.id]; if (!R0) return;
+    var tx = '「' + w.why.replace(/\(.*\)/, '') + '」と「' + hh.why + '」の両方。両方のときの過去の1着 ' + R0[2] + (R0[1] < 50 ? '・件数少なめ(' + R0[1] + '人)' : '');
+    if (R0[0] == 'W') { dropH.push(hh); w.why += ' ／ ' + tx; } else if (R0[0] == 'H') { dropW.push(w); hh.why += ' ／ ' + tx; } else { dropW.push(w); dropH.push(hh); both.push({c:w.c, nm:w.nm, q:w.q, rk:w.rk, why:tx + '。人気どおりなので出しません'}); } }); });
+  W = W.filter(function(x){ return dropW.indexOf(x) < 0; }); H = H.filter(function(x){ return dropH.indexOf(x) < 0; });
   if ((q[fav] || 0) >= 0.60) ok = {c:fav, nm:nm(fav), q:q[fav]};
   return (W.length || H.length || T.length || ok) ? {W:W, H:H, T:T, ok:ok} : null; }
 function kayaOf(R){ var X = kgenOf(R); return X && X.W.length ? X.W : null; }
