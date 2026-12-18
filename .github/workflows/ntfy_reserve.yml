@@ -1,0 +1,26 @@
+name: 競馬 選んだレースの通知予約
+# 12/18: ntfy がサイト(github.io)のページからの予約を拒否するようになったため、予約はサーバー(ここ)から入れる。
+#   items = base64(JSON [{seq, title, msg, click, at(UNIX秒)}])。トピックは boatai-a81cd01be9
+on:
+  workflow_dispatch:
+    inputs:
+      items: { description: "base64のJSON", required: true }
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { ITEMS: "${{ github.event.inputs.items }}" }
+        run: |
+          python3 - <<'PY'
+          import os, json, base64, time, urllib.request, urllib.parse
+          T = "boatai-a81cd01be9"
+          for x in json.loads(base64.b64decode(os.environ["ITEMS"]).decode()):
+              q = {"title": x["title"], "click": x["click"], "tags": "bell"}
+              if x["at"] - time.time() > 15: q["delay"] = str(int(x["at"]))
+              url = f"https://ntfy.sh/{T}/{x['seq']}?" + urllib.parse.urlencode(q)
+              try:
+                  r = urllib.request.urlopen(urllib.request.Request(url, data=x["msg"].encode(), method="POST"), timeout=20)
+                  print("OK", x["title"], r.status)
+              except Exception as e:
+                  print("NG", x["title"], e)
+          PY
