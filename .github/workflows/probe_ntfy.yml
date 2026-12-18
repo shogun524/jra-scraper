@@ -1,0 +1,14 @@
+name: probe_ntfy
+on:
+  push:
+    branches: [probe-ntfy]
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          T=probe-x7q2k9-$RANDOM; at=$(( $(date +%s) + 20*3600 ))
+          echo "--- seq + delay"; curl -s -X POST -H "Origin: https://shogun524.github.io" "https://ntfy.sh/$T/r2026-12-19_202606050501?title=test&tags=bell&delay=$at" -d "hello" ; echo
+          echo "--- no seq + delay"; curl -s -X POST -H "Origin: https://shogun524.github.io" "https://ntfy.sh/$T?title=test&delay=$at" -d "hello"; echo
+          echo "--- preflight"; curl -s -i -X OPTIONS -H "Origin: https://shogun524.github.io" -H "Access-Control-Request-Method: POST" "https://ntfy.sh/$T/r1" | head -15
+          echo "--- delete"; curl -s -i -X DELETE "https://ntfy.sh/$T/r2026-12-19_202606050501" | head -3
