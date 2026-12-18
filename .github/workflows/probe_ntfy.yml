@@ -8,7 +8,8 @@ jobs:
     steps:
       - run: |
           T=probe-x7q2k9-$RANDOM; at=$(( $(date +%s) + 20*3600 ))
-          echo "--- seq + delay"; curl -s -X POST -H "Origin: https://shogun524.github.io" "https://ntfy.sh/$T/r2026-12-19_202606050501?title=test&tags=bell&delay=$at" -d "hello" ; echo
-          echo "--- no seq + delay"; curl -s -X POST -H "Origin: https://shogun524.github.io" "https://ntfy.sh/$T?title=test&delay=$at" -d "hello"; echo
-          echo "--- preflight"; curl -s -i -X OPTIONS -H "Origin: https://shogun524.github.io" -H "Access-Control-Request-Method: POST" "https://ntfy.sh/$T/r1" | head -15
-          echo "--- delete"; curl -s -i -X DELETE "https://ntfy.sh/$T/r2026-12-19_202606050501" | head -3
+          echo "--- A no origin, delay"; curl -s -X POST "https://ntfy.sh/$T?delay=$at" -d "hello"; echo
+          echo "--- B no origin, no delay"; curl -s -X POST "https://ntfy.sh/$T" -d "hello"; echo
+          echo "--- C origin, no delay"; curl -s -X POST -H "Origin: https://shogun524.github.io" "https://ntfy.sh/$T" -d "hello"; echo
+          echo "--- D origin+browser UA, delay"; curl -s -X POST -H "Origin: https://shogun524.github.io" -H "Referer: https://shogun524.github.io/jra-scraper/" -A "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1" "https://ntfy.sh/$T?delay=$at" -d "hello"; echo
+          curl -s https://api.ipify.org; echo
