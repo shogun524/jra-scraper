@@ -1,0 +1,18 @@
+name: 複勝の確定オッズを過去分取り直す(1回だけ)
+on:
+  workflow_dispatch: {}
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install pandas beautifulsoup4 lxml requests
+      - name: 公開中の過去分を取る
+        run: |
+          git fetch -q --depth=1 origin gh-pages && mkdir -p site && git --work-tree=site checkout FETCH_HEAD -- history
+      - run: python src/place_backfill.py site/history place_hist.csv
+      - uses: actions/upload-artifact@v4
+        with: { name: place_hist, path: place_hist.csv }
