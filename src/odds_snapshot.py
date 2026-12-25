@@ -355,6 +355,19 @@ def main():
 
     # その時点のEVを記録(発走前のレースだけ上書き = 発走前最後の値が残る)
     ev = board(df[df["race_id"].isin(races)], latest[latest["bet"] != "単勝"], hist, load_calibration())
+    # 12/26: 複勝も記録する(オッズの下限・上限と、オッズ込みの3着内率)。あとで「複勝の期待値が1を超えた馬が実際どうだったか」を確かめるため
+    try:
+        fk = df[df["race_id"].isin(races)].copy()
+        need = {"odds_place_lo", "odds_place_hi", "mm_top3"}
+        if need <= set(fk.columns):
+            fk = fk[pd.to_numeric(fk["odds_place_lo"], errors="coerce").gt(0) & pd.to_numeric(fk["mm_top3"], errors="coerce").notna()]
+            if len(fk):
+                fr = pd.DataFrame({"race_id": fk["race_id"].astype(str), "bet": "複勝", "combo": fk["umaban"].astype(int).astype(str),
+                                   "odds": fk["odds_place_lo"].astype(float), "odds_high": pd.to_numeric(fk["odds_place_hi"], errors="coerce"),
+                                   "p": fk["mm_top3"].astype(float), "ev": np.nan})
+                ev = pd.concat([ev, fr], ignore_index=True)
+    except Exception as e:
+        log(f"複勝の記録に失敗: {e}")
     if not ev.empty:
         ev["ts"] = ts
         edir = os.path.join(site, "ev_log")
