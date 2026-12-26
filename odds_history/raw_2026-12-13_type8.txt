@@ -1,0 +1,276 @@
+--- 2026-12-12 17:59 202606050401 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202606050402 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202606050403 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202606050404 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202606050405 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202606050406 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202606050407 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202606050408 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202606050409 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202606050410 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202606050412 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202607040401 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202607040402 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202607040403 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202607040404 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202607040405 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202607040406 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202607040407 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202607040408 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202607040409 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202607040410 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202607040411 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202607040412 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202609050401 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202609050402 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202609050403 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202609050404 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202609050405 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202609050406 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202609050407 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202609050408 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202609050409 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202609050410 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 17:59 202609050412 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202606050401 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202606050402 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202606050403 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202606050404 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202606050405 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202606050406 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202606050407 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202606050408 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202606050409 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202606050410 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202606050412 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202607040401 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202607040402 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202607040403 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202607040404 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202607040405 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202607040406 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202607040407 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202607040408 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202607040409 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202607040410 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202607040411 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202607040412 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202609050401 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202609050402 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202609050403 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202609050404 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202609050405 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202609050406 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202609050407 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202609050408 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202609050409 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202609050410 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:05 202609050412 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202606050401 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202606050402 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202606050403 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202606050404 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202606050405 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202606050406 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202606050407 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202606050408 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202606050409 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202606050410 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202606050412 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202607040401 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202607040402 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202607040403 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202607040404 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202607040405 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202607040406 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202607040407 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202607040408 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202607040409 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202607040410 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202607040411 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202607040412 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202609050401 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202609050402 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202609050403 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202609050404 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202609050405 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202609050406 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202609050407 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202609050408 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202609050409 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202609050410 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:12 202609050412 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202606050401 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202606050402 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202606050403 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202606050404 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202606050405 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202606050406 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202606050407 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202606050408 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202606050409 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202606050410 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202606050412 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202607040401 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202607040402 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202607040403 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202607040404 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202607040405 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202607040406 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202607040407 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202607040408 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202607040409 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202607040410 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202607040411 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202607040412 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202609050401 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202609050402 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202609050403 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202609050404 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202609050405 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202609050406 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202609050407 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202609050408 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202609050409 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202609050410 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:22 202609050412 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:32 202606050412 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
+--- 2026-12-12 19:32 202607040412 解析0組
+{"status":"NG","data":"","update_count":"0","reason":"empty free odds schedule"}
