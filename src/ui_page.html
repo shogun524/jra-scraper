@@ -729,6 +729,21 @@ function fukuEV(R){ if (R._fk !== undefined) return R._fk; R._fk = null;
       T.forEach(function(x){ var o = 0; T.forEach(function(y){ if (y != x) o += s[y]; }); num[x] += p * fl(raw(s[x], o)); den[x] += p; }); } }
   var out = {}; E.forEach(function(e, i){ if (den[i] > 0) out[e.c] = {pay: num[i] / den[i], pin: m == 3 ? (R._t3[e.c] || 0) : den[i]}; });
   R._fk = out; return out; }
+// 12/26: 軸◎/軸×(1番人気か3着内率60%以上の馬だけ)。近5走の着順のばらつき(標準偏差 e.fs)と上り順位の平均(e.ag)で+1/−1して足す。
+//   2016〜2020年で決め、オッズ+AIの予想と比べて24/1〜25/6・25/7〜26/12で確認: 1番人気で+2(両方○)は予想66%→実際69%・75%、−2(両方×)は予想58%→実際59%・58%
+function axSc(R, e){ if (!e || e.fs == null || e.ag == null) return null; var t3 = (R._t3 || {})[e.c] || e.t3 || 0; if (!(e.pop == 1 || t3 >= .6)) return null;
+  return (e.fs <= 1.6 ? 1 : e.fs > 4.3 ? -1 : 0) + (e.ag <= 3.2 ? 1 : e.ag > 7.3 ? -1 : 0); }
+function axTag(R, e){ var v = axSc(R, e); return v == 2 ? '<span class="tag" style="background:#1F6FB2;color:#fff">軸◎</span>' : v == -2 ? '<span class="tag" style="background:#C9362F;color:#fff">軸×</span>' : ''; }
+function axBox(R){ if (CFG.unit != '馬') return ''; var E = (R.ent || []).filter(function(e){ return axSc(R, e) != null; }); if (!E.length) return '';
+  var lab = function(v){ return v == 2 ? ['軸◎ 軸に向く', '#1F6FB2'] : v == 1 ? ['軸○ やや向く', '#1F6FB2'] : v == 0 ? ['ふつう', '#555'] : v == -1 ? ['やや不安', '#C9362F'] : ['軸× 相手に回す', '#C9362F']; };
+  var h = '<div class="box" style="margin-top:12px"><b>3連複・3連単マルチの軸に向くか</b><table class="t" style="margin:6px 0 0"><thead><tr><th>馬番</th><th>馬名</th><th>着順の<br>ばらつき</th><th>上り順位<br>の平均</th><th>判定</th></tr></thead><tbody>';
+  E.forEach(function(e){ var v = axSc(R, e), L = lab(v);
+    h += '<tr>' + wk(R, e.c) + '<td class="rc"><b>' + nameOf(R, e.c) + '</b><small>' + (e.pop ? e.pop + '番人気 ・ ' : '') + '3着内 ' + pct((R._t3 || {})[e.c] || e.t3 || 0, 0) + '</small></td>'
+      + '<td style="' + (e.fs <= 1.6 ? 'color:#1F6FB2;font-weight:800' : e.fs > 4.3 ? 'color:#C9362F;font-weight:800' : '') + '">' + e.fs.toFixed(1) + '</td>'
+      + '<td style="' + (e.ag <= 3.2 ? 'color:#1F6FB2;font-weight:800' : e.ag > 7.3 ? 'color:#C9362F;font-weight:800' : '') + '">' + e.ag.toFixed(1) + '位</td>'
+      + '<td style="color:' + L[1] + ';font-weight:800">' + L[0] + '</td></tr>'; });
+  return h + '</tbody></table><p class="note" style="padding:4px 0 0">1番人気か3着内率60%以上の馬だけ。近5走(3走以上)から、<b>着順のばらつき</b>(標準偏差。1.6以下=いつも同じくらいの着順で青、4.3より大きい=好走と凡走が交互で赤)と<b>上り順位の平均</b>(3.2位以内=青、7.3位より下=赤)。青で+1、赤で−1。'
+    + '1番人気で両方青(軸◎)は、オッズとAIの予想66%に対し実際の3着内は69%・75%(24/1〜25/6・25/7〜26/12)。両方赤(軸×)は予想58%に対し59%・58%。2〜3番人気ではこの差は出ませんでした。</p></div>'; }
 function pAI(R){
   var N = nums(R), ord = N.slice().sort(function(a,b){ return (R._p1[b]||0)-(R._p1[a]||0); }), MK = ['◎','○','▲','△','×'], mk = {}; ord.forEach(function(n, i){ mk[n] = MK[i] || ''; });
   // 12/13: 競馬は期待値(1着率×単勝オッズ、複勝は fukuEV)。1.00を超えればプラスの見込み
@@ -741,7 +756,7 @@ function pAI(R){
     h += '<tr>' + wk(R, n) + '<td style="font-weight:800">' + mk[n] + '</td><td class="rc"><b>' + nameOf(R, n) + '</b> ' + kesi(R, n) + udan(R, n) + '</td><td class="pc"><b>' + pct(w) + '</b><div class="bar"><i style="width:' + Math.round(w*100) + '%"></i></div></td><td><b>' + pct(Math.max(0, t3 - w), 0) + '</b></td><td>' + pct(t3, 0) + '</td>' + (EVH ? (function(){ var e = EN[n] || {}, pl = e.pl || [], pm = pl[0] > 0 && pl[1] > 0 ? (pl[0] + pl[1]) / 2 : null; var FK = fukuEV(R), fk = FK && FK[n]; return evc(e.od > 0 ? w * e.od : null) + evc(fk ? fk.pin * fk.pay : null); })() : '') + '</tr>'; });
   var MR2 = manV(R);
   if (MR2 != null) h += '<div class="box"><div style="display:flex;justify-content:space-between;align-items:baseline"><span>' + (CFG.unit == '馬' ? '万馬券率(3連複が1万円以上)' : '万車率(3連単1万円以上)') + '</span><b style="font-size:1.3rem;' + (MR2 >= 0.4 ? 'color:var(--red)' : '') + '">' + pct(MR2, 0) + '</b></div><a class="old" style="margin:6px 0 0;text-align:left" data-gotool="man">' + (CFG.unit == '馬' ? '万馬券' : '万車') + '狙いの買い目を見る ›</a></div>';
-  return h + '</tbody></table>' + (UM ? '</div>' : '') + kayaBox(R) + kxBox(R) + posBox(R) + payBox(R) + anaBox(R) + '<p class="note">1着率はAIの予想(' + (R.mode == 'odds' ? 'オッズとAIの合成' : R.mode == 'yoso' ? '発売前なので、netkeibaの予想オッズとAIの合成。発売が始まると本物のオッズに切り替わります' : 'オッズが出る前なのでAIだけ') + ')。2-3着は2着か3着に来る確率、3着内は3着以内に来る確率。' + (CFG.unit == '馬' ? '<br><b>期待値</b>: 単勝は 1着率×単勝オッズ、複勝は 3着内率(7頭以下は2着内率)×当たったときの払戻の見込み。払戻は、いっしょに来そうな馬(AIの1着率から出す)が人気なら下限寄り、人気薄なら上限寄りとして平均したもの(これまでの「下限と上限の真ん中」は高すぎた)。1.00以上(赤)ならプラスの見込み、0.90以上はうすい赤。オッズは更新のたびに変わります。' : '') + (CFG.unit == '車' ? '<br><b>消し</b>: 3着内率10%未満(過去約5万レースで実際の3着内は5%前後、1着は0.5%)。<b>1着なし</b>: 1着率2%未満(実際の1着は1%未満。2・3着はある)。' : '') + '</p>' + leadTbl(R) + exTbl(R); }
+  return h + '</tbody></table>' + (UM ? '</div>' : '') + axBox(R) + kayaBox(R) + kxBox(R) + posBox(R) + payBox(R) + anaBox(R) + '<p class="note">1着率はAIの予想(' + (R.mode == 'odds' ? 'オッズとAIの合成' : R.mode == 'yoso' ? '発売前なので、netkeibaの予想オッズとAIの合成。発売が始まると本物のオッズに切り替わります' : 'オッズが出る前なのでAIだけ') + ')。2-3着は2着か3着に来る確率、3着内は3着以内に来る確率。' + (CFG.unit == '馬' ? '<br><b>期待値</b>: 単勝は 1着率×単勝オッズ、複勝は 3着内率(7頭以下は2着内率)×当たったときの払戻の見込み。払戻は、いっしょに来そうな馬(AIの1着率から出す)が人気なら下限寄り、人気薄なら上限寄りとして平均したもの(これまでの「下限と上限の真ん中」は高すぎた)。1.00以上(赤)ならプラスの見込み、0.90以上はうすい赤。オッズは更新のたびに変わります。' : '') + (CFG.unit == '車' ? '<br><b>消し</b>: 3着内率10%未満(過去約5万レースで実際の3着内は5%前後、1着は0.5%)。<b>1着なし</b>: 1着率2%未満(実際の1着は1%未満。2・3着はある)。' : '') + '</p>' + leadTbl(R) + exTbl(R); }
 // 先頭車別(12/7): 1着の車を選ぶと、そのとき他の車が2着・3着に来る率(AIの3連単確率から)。列ごとに1位=赤・2位=うすい赤
 // 12/10: EXデータ(WINTICKETのEXデータを、自前の過去データ 2025/1〜2026/11中旬 で作り直したもの。tools/k_ex.py)
 var EXC = [['pos','位置別',['先頭','番手','3番手以降','単騎']], ['rt','レース種別',['予選','準決勝','決勝','シード戦','敗者戦']], ['bank','周長別',['333','400','500']],

@@ -132,7 +132,9 @@ def build_asof_features(entries: pd.DataFrame) -> pd.DataFrame:
         CASE WHEN TRY_CAST("着順" AS INTEGER)<=3 THEN 1 ELSE 0 END AS y_top3,
         TRY_CAST("4コーナー" AS INTEGER) AS corner4,
         TRY_CAST("人気" AS INTEGER) AS popularity,
-        count(*) OVER (PARTITION BY "レースID") AS field_size
+        count(*) OVER (PARTITION BY "レースID") AS field_size,
+        -- 12/26: 上り順位(そのレースで何番目に速い上りか)。軸◎/軸×の判定に使う
+        CASE WHEN TRY_CAST("上り" AS DOUBLE) > 0 THEN rank() OVER (PARTITION BY "レースID", (TRY_CAST("上り" AS DOUBLE) > 0) ORDER BY TRY_CAST("上り" AS DOUBLE)) END AS ag_rk
     FROM read_csv_auto('{RACE_RESULT}', encoding='utf-8', union_by_name=true, types={{'着順': 'VARCHAR'}})
     WHERE "レース日付" IS NOT NULL AND "馬名" IS NOT NULL
     """)
@@ -150,7 +152,7 @@ def build_asof_features(entries: pd.DataFrame) -> pd.DataFrame:
                     "waku": pd.to_numeric(X["waku"], errors="coerce"), "weight_carry": pd.to_numeric(X["weight_carry"], errors="coerce"),
                     "finish": X["fin_n"], "y_win": (X["fin_n"] == 1).astype(int), "y_top3": (X["fin_n"] <= 3).astype(int),
                     "corner4": pd.to_numeric(c4, errors="coerce"), "popularity": pd.to_numeric(X["popularity"], errors="coerce"),
-                    "field_size": pd.to_numeric(X["field_size"], errors="coerce")})
+                    "field_size": pd.to_numeric(X["field_size"], errors="coerce"), "ag_rk": np.nan})
                 ext = ext[ext["finish"].notna()]
                 con.register("ext_df", ext)
                 cols = ", ".join(con.execute("SELECT * FROM hist LIMIT 0").df().columns)
@@ -266,6 +268,11 @@ def build_asof_features(entries: pd.DataFrame) -> pd.DataFrame:
             row["recent5_starts"] = len(h)
             row["recent5_style_ratio"] = (h["corner4"] / h["field_size"]).mean() if len(h) else np.nan
             row["style_ratio_display"] = row["recent5_style_ratio"]
+            # 12/26: 軸◎/軸×の材料(近5走、3走以上あるときだけ): 着順のばらつき(標準偏差)・上り順位の平均
+            _f = pd.to_numeric(h["finish"], errors="coerce").dropna()
+            _a = pd.to_numeric(h["ag_rk"], errors="coerce").dropna()
+            row["fin_std5"] = _f.std() if len(_f) >= 3 else np.nan
+            row["agrk5"] = _a.mean() if len(_a) >= 3 else np.nan
             if len(h):
                 last_row = h.iloc[0]
                 row["last_race_finish"] = last_row["finish"]
@@ -483,7 +490,8 @@ def predict(entries_csv: str, out_csv: str = "data/predictions.csv"):
                          "prev_popularity", "prev2_finish", "prev_c4_minus_fin", "field_size_change", "prev_c1_rel", "prev_l3rank_rel",
                          "jockey_trainer_combo_winrate", "rule_rank", "rule_score",
                          # 新聞(印刷)用: スピード指数(過去3走の最高・前走・同じ芝ダの最高)と上がりの速さ
-                         "s_best3", "s1", "s_best_sf", "l3z_best3", "h3_best_margin"]:
+                         "s_best3", "s1", "s_best_sf", "l3z_best3", "h3_best_margin",
+                         "fin_std5", "agrk5"]:
         if optional_col in feat_df.columns:
             out_cols.append(optional_col)
     if "odds_win" in feat_df.columns:
