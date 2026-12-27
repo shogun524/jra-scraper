@@ -52,6 +52,17 @@ def parse_race_conditions(html: str) -> dict:
     if m:
         baba = m.group(1)
         cond["baba"] = "稍重" if baba == "稍" else baba
+    # 12/27: 出馬表は形が変わり、天候はアイコン(title="晴")、馬場は「馬場:」の文字なしで <span class="Item03"> 稍</span> だけになった
+    if race_data is not None and "weather" not in cond:
+        ic = race_data.find(class_=re.compile("Icon_Weather"))
+        w = (ic.get("title") or ic.get("aria-label") or "").strip() if ic else ""
+        if w in ("晴", "曇", "雨", "小雨", "雪", "小雪"):
+            cond["weather"] = w
+    if race_data is not None and "baba" not in cond:
+        it = race_data.find(class_="Item03")
+        m2 = re.fullmatch(r"\s*(良|稍重|稍|重|不良)\s*", it.get_text() if it else "")
+        if m2:
+            cond["baba"] = "稍重" if m2.group(1) == "稍" else m2.group(1)
     m = re.search(r"(\d{1,2}:\d{2})発走", text)
     if m:
         cond["post_time"] = m.group(1)
