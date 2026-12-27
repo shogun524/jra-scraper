@@ -52,6 +52,7 @@ def fetch(years, sess, sleep=1.0):
                     print("NG", url, e); time.sleep(sleep); continue
                 time.sleep(sleep)
                 if r.status_code != 200 or not r.content.startswith(b"%PDF"):
+                    if r.status_code not in (404,): print("skip", r.status_code, url, r.content[:60])
                     continue
                 rows = parse_pdf(r.content, y, v)
                 print("OK", url, len(rows)); out += rows
@@ -73,6 +74,7 @@ if __name__ == "__main__":
     if os.path.exists(a.out):
         old = pd.read_csv(a.out, dtype={"track_code": str})
         df = pd.concat([old, df]) if len(df) else old
+    if not len(df): sys.exit("1件も取れませんでした")
     df = df.drop_duplicates(["date", "track_code"], keep="last").sort_values(["date", "track_code"])
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     df.to_csv(a.out, index=False); print("rows", len(df), "dates", df.date.min() if len(df) else None, df.date.max() if len(df) else None)
