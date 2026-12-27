@@ -1,0 +1,14 @@
+name: 競馬 通知予約の取り消し
+# 12/27: ntfy_reserve.yml で入れた予約を取り消す(ntfy の DELETE /トピック/seq)。seqs = 空白区切り
+on:
+  workflow_dispatch:
+    inputs:
+      seqs: { description: "取り消す seq(空白区切り)", required: true }
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env: { SEQS: "${{ github.event.inputs.seqs }}" }
+        run: |
+          for s in $SEQS; do echo -n "$s "; curl -s -o /dev/null -w "%{http_code}\n" -X DELETE "https://ntfy.sh/boatai-a81cd01be9/$s"; done
