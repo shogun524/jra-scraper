@@ -1,0 +1,28 @@
+name: shutuba_probe
+# 12/27: 出馬表の「天候・馬場」が取れていない原因を見るための一回きりの確認(手動だけ)
+on:
+  workflow_dispatch:
+    inputs:
+      race_id: {description: "race_id", required: true, default: "202606050811"}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q requests beautifulsoup4 lxml pandas
+      - run: |
+          cd src && python - <<'PY'
+          import re, scrape_entries as S
+          from bs4 import BeautifulSoup
+          rid="${{ inputs.race_id }}"
+          html=None
+          if html is None:
+              import requests; html=requests.get(f"https://race.netkeiba.com/race/shutuba.html?race_id={rid}",headers={"User-Agent":"Mozilla/5.0"},timeout=20).content.decode("euc-jp","ignore")
+          soup=BeautifulSoup(html,"html.parser"); rd=soup.find(class_=re.compile("RaceData01"))
+          print("RaceData01:", rd.get_text(" ",strip=True) if rd else None)
+          print("RAW:", str(rd)[:800] if rd else html[:500])
+          from scrape_race_result import parse_race_conditions; print(parse_race_conditions(html))
+          PY
