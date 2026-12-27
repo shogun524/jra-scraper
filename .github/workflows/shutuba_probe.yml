@@ -20,9 +20,9 @@ jobs:
           rid="${{ inputs.race_id }}"
           html=None
           if html is None:
-              import requests; html=requests.get(f"https://race.netkeiba.com/race/shutuba.html?race_id={rid}",headers={"User-Agent":"Mozilla/5.0"},timeout=20).content.decode("euc-jp","ignore")
+              import requests; html=requests.get(f"https://race.netkeiba.com/race/shutuba.html?race_id={rid}",headers={"User-Agent":"Mozilla/5.0"},timeout=20).content.decode("utf-8","ignore")
           soup=BeautifulSoup(html,"html.parser"); rd=soup.find(class_=re.compile("RaceData01"))
           print("RaceData01:", rd.get_text(" ",strip=True) if rd else None)
-          print("RAW:", str(rd)[:800] if rd else html[:500])
+          print("RAW:", repr(str(rd)[:1500]) if rd else html[:500])
           from scrape_race_result import parse_race_conditions; print(parse_race_conditions(html))
           PY
