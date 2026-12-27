@@ -37,7 +37,8 @@ def _ent(r):
                 cs=_v(r.get("career_starts"), 0), cw=_v(r.get("career_winrate"), 3), ct=_v(r.get("career_top3rate"), 3), da=_v(r.get("dist_aptitude_top3rate"), 3),
                 ds=_v(r.get("days_since_last"), 0), jw=_v(r.get("jockey_winrate"), 3), mk=str(r.get("mark") or "") if str(r.get("mark") or "") != "nan" else "",
                 t3=_v(r.get("mm_top3"), 4),
-                fs=_v(r.get("fin_std5"), 2), ag=_v(r.get("agrk5"), 1))   # 12/26: オッズ込みの3着内率(market_model.py)。ページの3着内率・複勝の期待値はこれを使う(なければ3連単の確率から)
+                fs=_v(r.get("fin_std5"), 2), ag=_v(r.get("agrk5"), 1),
+                cs=_v(r.get("career_starts"), 0), ag_y=_v(r.get("age"), 0))   # 12/27: JRAでの出走数・年齢(海外馬の見分け用)   # 12/26: オッズ込みの3着内率(market_model.py)。ページの3着内率・複勝の期待値はこれを使う(なければ3連単の確率から)
 
 
 def _info(r):
