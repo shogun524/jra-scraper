@@ -1,0 +1,22 @@
+name: cushion_fetch
+# 12/27: JRAのクッション値・含水率一覧(開催ごとのPDF)を集めて data/cushion.csv に置く。手動だけ(1回数分)
+on:
+  workflow_dispatch:
+    inputs:
+      years: {description: "例: 2020 2026 / 空欄=今年だけ取り直す", required: false, default: ""}
+permissions: {contents: write}
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q requests pdfplumber pandas
+      - run: |
+          if [ -n "${{ inputs.years }}" ]; then python src/cushion.py ${{ inputs.years }} --out data/cushion.csv; else python src/cushion.py --current --out data/cushion.csv; fi
+      - run: |
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add data/cushion.csv; git commit -m "クッション値・含水率を更新" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
