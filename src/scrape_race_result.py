@@ -59,10 +59,12 @@ def parse_race_conditions(html: str) -> dict:
         if w in ("晴", "曇", "雨", "小雨", "雪", "小雪"):
             cond["weather"] = w
     if race_data is not None and "baba" not in cond:
-        it = race_data.find(class_="Item03")
-        m2 = re.fullmatch(r"\s*(良|稍重|稍|重|不良)\s*", it.get_text() if it else "")
-        if m2:
-            cond["baba"] = "稍重" if m2.group(1) == "稍" else m2.group(1)
+        # 芝は Item03、ダートは Item04 に出る
+        for it in race_data.find_all("span", class_=re.compile(r"^Item0[34]$")):
+            m2 = re.fullmatch(r"\s*(良|稍重|稍|重|不良)\s*", it.get_text())
+            if m2:
+                cond["baba"] = "稍重" if m2.group(1) == "稍" else m2.group(1)
+                break
     m = re.search(r"(\d{1,2}:\d{2})発走", text)
     if m:
         cond["post_time"] = m.group(1)
