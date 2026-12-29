@@ -4,31 +4,31 @@
   "test_period": "2025-01-01〜",
   "train_rows": 685028,
   "valid_rows": 46563,
-  "test_rows": 91382,
-  "win_auc": 0.8082330192323622,
-  "top3_auc": 0.7943849915160123,
-  "win_best_iteration": 468,
-  "top3_best_iteration": 465,
-  "test_races_with_odds": 6298,
-  "logloss_ai": 2.082837385627059,
-  "logloss_market": 1.925945989854163,
-  "logloss_uniform": 2.5969755564040464,
+  "test_rows": 92090,
+  "win_auc": 0.8082321634355628,
+  "top3_auc": 0.7946023332871341,
+  "win_best_iteration": 301,
+  "top3_best_iteration": 632,
+  "test_races_with_odds": 6344,
+  "logloss_ai": 2.087868903933042,
+  "logloss_market": 1.9277720451629827,
+  "logloss_uniform": 2.597576769497294,
   "blend_weight_ai": 0.0,
   "blend_weight_market": 1.0,
-  "logloss_blend": 1.925945989854163,
-  "baseline_flat_roi_pct": 72.3468300772027,
+  "logloss_blend": 1.9277720451629827,
+  "baseline_flat_roi_pct": 72.4554023865308,
   "honmei_roi": {
-    "n_bets": 6599,
-    "hit_rate": 0.283830883467192,
-    "roi_pct": 77.54205182603425,
-    "avg_odds": 3.705318987725413
+    "n_bets": 6647,
+    "hit_rate": 0.2837370242214533,
+    "roi_pct": 77.24687829095834,
+    "avg_odds": 3.7051000451331433
   },
   "favorite_roi": {
-    "n_bets": 6617,
-    "hit_rate": 0.3356505969472571,
-    "roi_pct": 79.21112286534682,
-    "avg_odds": 2.6170621127399123
+    "n_bets": 6665,
+    "hit_rate": 0.33593398349587394,
+    "roi_pct": 79.34883720930233,
+    "avg_odds": 2.61774943735934
   },
-  "production_model": "全期間(2010-01-01〜2026-12-20)で再学習",
-  "data_last_date": "2026-12-20"
+  "production_model": "全期間(2010-01-01〜2026-12-27)で再学習",
+  "data_last_date": "2026-12-27"
 }

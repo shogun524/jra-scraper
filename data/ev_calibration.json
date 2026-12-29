@@ -1,13 +1,13 @@
 {
-  "a": 0.11,
-  "b": 0.9363,
-  "c_move": -0.0431,
-  "updated": "2026-12-22",
-  "source_ab": "ウォークフォワード予測+確定オッズ 27183レース",
-  "logloss_market": 1.92626,
-  "logloss_blend": 1.92569,
-  "odds_history_races": 414,
-  "source_move": "オッズ履歴+結果 414レース",
-  "logloss_market_live": 1.88258,
-  "logloss_blend_live": 1.88053
+  "a": 0.0803,
+  "b": 0.9498,
+  "c_move": -0.0601,
+  "updated": "2026-12-29",
+  "source_ab": "ウォークフォワード予測+確定オッズ 27231レース",
+  "logloss_market": 1.92666,
+  "logloss_blend": 1.92615,
+  "odds_history_races": 452,
+  "source_move": "オッズ履歴+結果 452レース",
+  "logloss_market_live": 1.89616,
+  "logloss_blend_live": 1.89442
 }
