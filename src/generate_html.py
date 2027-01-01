@@ -509,6 +509,10 @@ def race_card(race_id, g):
 
         if int(r["umaban"]) in _skip:
             vt_html = f'<span class="vt vt-skip">{"🔒" if _locked else ""}買わなくていい</span>'
+        # 1/2: 予測精度モデルの単勝の狙い(acc_model.py。確定オッズを予想して期待値1.3以上・20倍以下)
+        if pd.notnull(r.get("acc_nerai")) and r.get("acc_nerai") == 1:
+            vt_html = (f'<span class="vt vt-nerai">単勝狙い</span><br><small class="evs">予想{r["acc_odds_pred"]:.1f}倍・期待値{r["acc_ev"]:.2f}</small>'
+                       + ("<br>" + vt_html if vt_html not in ("-", "") else ""))
         mk_cell = mk_html or f'<span class="rk">{int(r["_rk"])}</span>'
         # 12/5: 「旧◎」は出さない(1着率を1つにまとめたため)
         _t = _tags.get(int(r["umaban"]))
@@ -626,6 +630,7 @@ guide = """<details class="guide" open><summary>このサイトの見方</summar
   <li><b>◎・1着率</b> … オッズが出ていれば「オッズ込みの1着率」(単勝オッズ+市場が織り込み切れていない近走・騎手など)、出る前はAIの1着率。印(◎○▲△)はこの順。</li>
   <li><b>込%</b> … 実際に勝ちそうな確率(オッズ込み)。<b>一番当たる数字</b>。妙味・期待値・EVボードもこれで計算。</li>
   <li><b>妙味</b> … 込%がオッズの見込みより高い馬=妙味あり(1.15倍以上)、低い馬=過剰人気。</li>
+  <li><b>単勝狙い</b> … 予測精度モデル(馬の要素+オッズ)の1着率 × 予想した確定オッズ が1.3以上で、予想オッズ20倍以下の馬。過去(確定オッズで計算)は 2023-24 的中22%・回収146% / 2025-26 的中24%・回収141%。締切前のオッズではまだ確かめ中。</li>
   <li><b>狙い目！・普通・注意・危険！</b> … ◎と旧◎に付く一言。<span class="htag tg-go">狙い目！</span>=旧◎が◎と違う人気薄(過去はオッズの見込みより2〜3割多く勝つ)、<span class="htag tg-ok">普通</span>=1〜3番人気(オッズどおり。普通に買ってよい)、<span class="htag tg-warn">注意</span>=◎が4〜5番人気、<span class="htag tg-ng">危険！</span>=◎と旧◎が同じ人気薄(見込みの6割しか勝たない)。そのレースでは<span class="htag tg-push">推し</span>(込%1位。過去は複勝圏61%・複勝回収率90%)を代わりに。</li>
   <li>オッズは5分おきに更新。AI評価は朝〜午後に数回(馬体重などで)作り直し。</li>
 </ul></details>"""
@@ -862,6 +867,7 @@ html = f"""<!DOCTYPE html>
   .ai {{ font-variant-numeric: tabular-nums; font-weight: 700; color: var(--turf); }}
   .vt {{ padding: 2px 7px; border-radius: 4px; font-size: .72rem; font-weight: 700; white-space: nowrap; }}
   .vt-big {{ background: #DCEFE2; color: #1F7A46; }}
+  .vt-nerai {{ background: #C8402A; color: #fff; font-weight: 800; }}
   .vt-ok {{ background: #E9F2E4; color: #4A7A2E; }}
   .vt-mid {{ background: #F0EBDD; color: #6B5F4D; }}
   .vt-bad {{ background: #F5DEDC; color: #B0433A; }}

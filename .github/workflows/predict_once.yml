@@ -1,0 +1,157 @@
+name: JRA 予想を1回だけ作る(頼まれたとき)
+
+# 1/2: 定期の予想(weekly_predict.yml)は止めているので、頼まれたときだけ1回動かす。中身は weekly_predict と同じ。
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "予測する日付。空欄=今日 / tomorrow=翌日 / YYYY-MM-DD で直接指定(例 2026-09-27)"
+        required: false
+        default: ""
+
+# 実行が重なった場合は後から起動したほう(=より新しいオッズ)を優先する
+# オッズ定期更新(odds_update.yml)と同じグループにして、
+# 2つのジョブが同時にGitHub Pagesへ書き込んで結果を上書きし合わないよう順番待ちさせる。
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: jra-pages
+  cancel-in-progress: false
+
+jobs:
+  predict:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 依存関係インストール
+        run: |
+          pip install duckdb lightgbm pandas numpy beautifulsoup4 lxml playwright requests
+          playwright install chromium --with-deps
+
+      # 対象日を決める。
+      # 定期実行(schedule)では入力が空になるので、これまで通り「今日(JST)」になる。
+      # 手動実行で tomorrow や YYYY-MM-DD を入れると、その日の予測を作る。
+      # 金曜夜に土曜、土曜夜に日曜の予測を先に見たい、という使い方を想定。
+      - name: 対象日(JST)を決定
+        id: today
+        env:
+          INPUT_DATE: ${{ github.event.inputs.date }}
+        run: |
+          d="${INPUT_DATE:-}"
+          # 夕方以降の定期実行は翌日のレースの予測(前日発売)
+          if [ -z "$d" ] && [ "${{ github.event_name }}" = "schedule" ] && [ "$(TZ='Asia/Tokyo' date +%H)" -ge 17 ]; then d=tomorrow; fi
+          case "$d" in
+            "")         d=$(TZ='Asia/Tokyo' date +%F) ;;
+            tomorrow)   d=$(TZ='Asia/Tokyo' date -d '+1 day' +%F) ;;
+            today)      d=$(TZ='Asia/Tokyo' date +%F) ;;
+            *)
+              if ! printf '%s' "$d" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
+                echo "::error::日付は YYYY-MM-DD 形式か tomorrow で指定してください(入力: $d)"
+                exit 1
+              fi
+              ;;
+          esac
+          echo "対象日: $d (今日は $(TZ='Asia/Tokyo' date +%F))"
+          echo "date=$d" >> "$GITHUB_OUTPUT"
+
+      - name: 大容量データ(race_result_merged.csv)をGitHub Releaseから取得
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download data-v1 --pattern "race_result_merged.csv" --dir data --clobber
+
+      # 出馬表スクレイピング。
+      # 終了コード 0=成功 / 1=取得失敗(要調査) / 2=その日は開催なし(正常)
+      # teeでログを残すと終了コードが握りつぶされるため、PIPESTATUSで本来の値を取り出す。
+      - name: 出馬表スクレイピング
+        id: scrape
+        run: |
+          set +e
+          python src/scrape_entries.py "${{ steps.today.outputs.date }}" \
+            --out data/entries_this_week.csv 2>&1 | tee data/scrape_log.txt
+          code=${PIPESTATUS[0]}
+          set -e
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" = "2" ]; then
+            echo "::notice::${{ steps.today.outputs.date }} はJRAの開催がない(または出馬表が未発表)ため、以降の処理をスキップします"
+            echo "has_races=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$code" != "0" ]; then
+            echo "::error::出馬表を取得できませんでした。data/scrape_log.txt を確認してください"
+            echo "has_races=false" >> "$GITHUB_OUTPUT"
+            exit "$code"
+          fi
+          echo "has_races=true" >> "$GITHUB_OUTPUT"
+
+      # 海外・地方の走り(JRAの成績DBに無い)を netkeiba の馬ページから取る(海外馬・海外帰り・休み明けの馬)。11/21
+      - name: 海外・地方の戦績を取る
+        if: steps.scrape.outputs.has_races == 'true'
+        continue-on-error: true
+        run: python src/horse_history.py data/entries_this_week.csv data/race_result_merged.csv data/ext_history.csv
+
+      - name: AI予測を実行
+        if: steps.scrape.outputs.has_races == 'true'
+        run: python src/predict.py data/entries_this_week.csv
+
+      - name: 印刷用(競馬新聞)の近4走を作る
+        if: steps.scrape.outputs.has_races == 'true'
+        run: |
+          python src/past_runs.py data/predictions.csv data/race_result_merged.csv data/past_runs.json || echo "::warning::近4走を作れませんでした(印刷用は近4走なしで出ます)"
+          mkdir -p docs && [ -f data/past_runs.json ] && cp data/past_runs.json docs/past_runs.json || true
+          # 出走馬の血統(父・母父)。前回までに調べた馬は公開中のページから引き継ぐ
+          git fetch -q --depth=1 origin gh-pages 2>/dev/null && git show FETCH_HEAD:runner_ped.json > data/runner_ped.json 2>/dev/null || true
+          timeout 900 python src/pedigree.py runners --pred data/predictions.csv --cache data/runner_ped.json --out data/runner_ped.json --sleep 0.5 || echo "::warning::血統を取れませんでした"
+          [ -f data/runner_ped.json ] && cp data/runner_ped.json docs/runner_ped.json || true
+
+      - name: ダッシュボードHTML生成
+        if: steps.scrape.outputs.has_races == 'true'
+        run: |
+          python src/generate_html.py data/predictions.csv docs/index.html
+          python src/aite.py data/predictions.csv docs || echo "::warning::AI相手選びを作れませんでした"
+          python src/generate_course_guide.py
+          # オッズ定期更新ジョブが読み込めるよう、予測結果も公開ページに置く
+          cp data/predictions.csv docs/predictions.csv
+          # 1/2: 予測精度モデル(acc_model.py)がオッズ更新のたびに使う要素
+          [ -f data/acc_feats.csv ] && cp data/acc_feats.csv docs/acc_feats.csv || true
+          # 成績検証用に日付ごとの予測を保存(結果記録ジョブが夕方に突き合わせる)
+          mkdir -p docs/history
+          cp data/predictions.csv "docs/history/predictions_${{ steps.today.outputs.date }}.csv"
+
+      # できあがりPDF(印刷用ページの「選んだレースをPDFにする」が使うレースごとのPDF)。
+      # 予測を出した直後にも作る(前日・金曜はオッズ更新ジョブが動かずPDFが古いままになるため。11/20)
+      - name: 印刷用のPDFを作る
+        if: steps.scrape.outputs.has_races == 'true'
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y -qq fonts-noto-cjk fonts-ipaexfont >/dev/null 2>&1 || true
+          pip install -q playwright pypdf
+          python -m playwright install chromium >/dev/null
+          python src/print_pdf.py docs/print.html docs/pdf
+
+      - name: 中間ファイルをダウンロードできるように保存(デバッグ用)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jra-debug-files
+          path: |
+            data/entries_this_week.csv
+            data/predictions.csv
+            data/scrape_log.txt
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: GitHub Pagesへデプロイ
+        if: steps.scrape.outputs.has_races == 'true'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./docs
+          # 過去の予測・結果の記録(history/)や成績ページを消さないよう、既存ファイルを残す
+          keep_files: true

@@ -338,6 +338,15 @@ def predict(entries_csv: str, out_csv: str = "data/predictions.csv"):
     for c in NUMERIC_FEATURES:
         feat_df[c] = pd.to_numeric(feat_df[c], errors="coerce")
 
+    # 1/2: 予測精度モデル(acc_model.py)がオッズ更新のたびに使う要素を predictions.csv の隣に残す
+    try:
+        import json as _json
+        _af = _json.load(open("data/acc_spec.json", encoding="utf-8"))["feats"]
+        _ac = ["race_id", "umaban"] + [c for c in _af if c in feat_df.columns]
+        feat_df[_ac].to_csv(os.path.join(os.path.dirname(os.path.abspath(out_csv)), "acc_feats.csv"), index=False)
+    except Exception as _e:  # noqa: BLE001
+        print(f"[WARN] acc_feats.csv を書けません: {_e}")
+
     model_win = lgb.Booster(model_file="data/model_win.txt")
     model_top3 = lgb.Booster(model_file="data/model_top3.txt")
 
@@ -505,6 +514,12 @@ def predict(entries_csv: str, out_csv: str = "data/predictions.csv"):
         result["rank_diff"] = result["market_rank"] - result["pred_win_rank"]
         _p = result["mm_win"].where(result["mm_win"].notna(), result["pred_win_norm"]) if "mm_win" in result.columns else result["pred_win_norm"]
         result["expected_value"] = (_p * result["odds_win"]).round(2)
+    if "odds_win" in result.columns:
+        try:   # 1/2: 予測精度モデルの1着率と単勝の狙い(acc_model.py)
+            import acc_model
+            result = acc_model.apply(result, os.path.join(os.path.dirname(os.path.abspath(out_csv)), "acc_feats.csv"))
+        except Exception as _e:  # noqa: BLE001
+            print(f"[WARN] acc_model: {_e}")
     result = result.sort_values(["race_id", "pred_win_rank"])
     result.to_csv(out_csv, index=False)
     print(f"予測結果を {out_csv} に出力しました({len(result)}頭)")

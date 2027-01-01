@@ -130,6 +130,7 @@ jobs:
           python src/generate_course_guide.py
           # オッズ定期更新ジョブが読み込めるよう、予測結果も公開ページに置く
           cp data/predictions.csv docs/predictions.csv
+          [ -f data/acc_feats.csv ] && cp data/acc_feats.csv docs/acc_feats.csv || true
           # 成績検証用に日付ごとの予測を保存(結果記録ジョブが夕方に突き合わせる)
           mkdir -p docs/history
           cp data/predictions.csv "docs/history/predictions_${{ steps.today.outputs.date }}.csv"

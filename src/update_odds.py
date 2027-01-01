@@ -146,6 +146,23 @@ def main():
         time.sleep(args.sleep)
 
     df = recompute_odds_columns(df)
+    try:   # 1/2: 予測精度モデルの1着率と単勝の狙い(確定オッズを予想して期待値を出す。acc_model.py)
+        import acc_model
+        df = acc_model.apply(df, os.path.join(os.path.dirname(os.path.abspath(args.csv)), "acc_feats.csv"))
+        print(f"単勝の狙い {int((df['acc_nerai'] == 1).sum())}頭")
+        # 記録: 発走前のレースは、その時点の狙いを history/nerai_<日付>.csv に上書きで残す(発走前の最後の値が残る。あとで結果と突き合わせる)
+        _up = set(race_ids)
+        rec = df[df["race_id"].astype(str).isin(_up) & df["acc_ev"].notna()][["race_id", "umaban", "odds_win", "acc_odds_pred", "acc_win", "acc_ev", "acc_nerai"]].copy()
+        if len(rec):
+            rec["ts"] = now.strftime("%Y-%m-%d %H:%M")
+            hp = os.path.join(os.path.dirname(os.path.abspath(args.csv)), "history", f"nerai_{race_day}.csv")
+            os.makedirs(os.path.dirname(hp), exist_ok=True)
+            if os.path.exists(hp):
+                old = pd.read_csv(hp, dtype={"race_id": str})
+                rec = pd.concat([old[~old["race_id"].astype(str).isin(set(rec["race_id"].astype(str)))], rec])
+            rec.to_csv(hp, index=False)
+    except Exception as e:  # noqa: BLE001
+        print(f"[WARN] acc_model: {e}")
     df.to_csv(args.csv, index=False)
     if yoso:   # 予想オッズの記録(本物のオッズが出る前の最後の値が残る)。あとで「予想オッズ・AI・本物のオッズ」の当たり具合を比べる
         import json as _json
